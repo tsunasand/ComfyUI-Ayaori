@@ -1,0 +1,6 @@
+{
+  "shared": ["js/shared/node_colors.js", "js/shared/notice_extension.js", "js/shared/settings.js"],
+  "core": ["js/core/profile_manager.js", "js/core/profile_selector.js", "js/core/prompt_server.js"],
+  "extensions": ["js/extensions/register.js", "js/extensions/settings_receiver_node.js", "js/extensions/universal_loader_node.js"],
+  "utilities": ["js/utilities/register.js"]
+}

@@ -1,0 +1,17 @@
+__pycache__/
+*.py[cod]
+.DS_Store
+*.swp
+InstructionSheet.md
+DEVELOPMENT.md
+Thumbs.db
+CLAUDE.md
+
+# エージェント向けルール文書（作業スタイルが露出するため公開しない）
+# 無効化のためのアンダースコア付き派生名も含めて除外する
+*AgentRule.md
+AGENTS.md
+_rules_backup/
+
+# 開発用の資料とtest（別のrepoで管理する）
+/.smart_prompt_v2_project/
