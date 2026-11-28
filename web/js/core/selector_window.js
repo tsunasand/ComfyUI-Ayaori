@@ -249,7 +249,7 @@ export const FIELD_HELP = {
         shift: "The shift value used by flow models (Anima, SD3, Z-Image, etc.). A larger value gives more steps to the noisy stage, where the composition is decided. It starts at the model's default. Change it only when the model has a recommended value.",
         flux_shift: "The shift values used by Flux models (Flux, Chroma, Qwen-Image, etc.). A value between base_shift and max_shift is used, depending on the image size.",
         target_resolutions: "Image sizes recommended for the model, made selectable in Ayaori Size Selector. Enter one \"width x height\" per line.",
-        quality: "Positive and negative quality tags added to the prompt. Whether they go before or after the prompt is chosen in Ayaori Profile Manager.",
+        quality: "Positive and negative quality tags added to the prompt. Whether they go before or after the prompt is chosen in Ayaori Control Center.",
         lora: "LoRAs applied automatically when the model is used (<lora:name:strength>), and their trigger words.",
         memo: "A free memo for your own notes. Not used for generation.",
     },
@@ -270,7 +270,7 @@ export const FIELD_HELP = {
         shift: "flow系のmodel（Anima、SD3、Z-Image等）で使用するshiftの値です。値が大きいほど、ノイズの多い段階（構図を決める段階）に多くのstepが割り当てられます。初期値はmodelの既定値です。modelに推奨値がある場合だけ変更してください",
         flux_shift: "Flux系のmodel（Flux、Chroma、Qwen-Image等）で使用するshiftの値です。画像サイズに応じて、base_shiftからmax_shiftの間の値が使われます",
         target_resolutions: "モデルごとに推奨される画像サイズを、Ayaori Size Selectorで選択できるようになります。1行ごとに「幅x高さ」を1つずつ入力します",
-        quality: "promptに追加するpositiveとnegativeのquality tagです。promptの前に追加するか後ろに繋げるかはAyaori Profile Managerで選択します",
+        quality: "promptに追加するpositiveとnegativeのquality tagです。promptの前に追加するか後ろに繋げるかはAyaori Control Centerで選択します",
         lora: "model使用時に自動で適用されるLoRA（<lora:名前:強さ>）と、そのtrigger wordです",
         memo: "ユーザーが自由に記録できるメモです。生成には使用しません",
     },
@@ -291,7 +291,7 @@ export const FIELD_HELP = {
         shift: "flow系model（Anima、SD3、Z-Image等）使用的shift值。值越大，分配给噪声较多阶段（决定构图的阶段）的step越多。初始值为model的默认值。仅在model有推荐值时更改",
         flux_shift: "Flux系model（Flux、Chroma、Qwen-Image等）使用的shift值。根据图像尺寸，使用base_shift到max_shift之间的值",
         target_resolutions: "可在Ayaori Size Selector中选择该model推荐的图像尺寸。每行输入一个「宽x高」",
-        quality: "添加到prompt的positive和negative的quality tag。添加在prompt前面还是后面，在Ayaori Profile Manager中选择",
+        quality: "添加到prompt的positive和negative的quality tag。添加在prompt前面还是后面，在Ayaori Control Center中选择",
         lora: "使用model时自动应用的LoRA（<lora:名称:强度>）及其trigger word",
         memo: "可自由记录的备忘。不用于生成",
     },
@@ -312,7 +312,7 @@ export const FIELD_HELP = {
         shift: "flow系model（Anima、SD3、Z-Image等）使用的shift值。值越大，分配給雜訊較多階段（決定構圖的階段）的step越多。初始值為model的預設值。僅在model有建議值時變更",
         flux_shift: "Flux系model（Flux、Chroma、Qwen-Image等）使用的shift值。依圖像尺寸，使用base_shift到max_shift之間的值",
         target_resolutions: "可在Ayaori Size Selector中選擇該model建議的圖像尺寸。每行輸入一個「寬x高」",
-        quality: "加到prompt的positive和negative的quality tag。加在prompt前面還是後面，在Ayaori Profile Manager中選擇",
+        quality: "加到prompt的positive和negative的quality tag。加在prompt前面還是後面，在Ayaori Control Center中選擇",
         lora: "使用model時自動套用的LoRA（<lora:名稱:強度>）及其trigger word",
         memo: "可自由記錄的備忘。不用於生成",
     },
@@ -1080,7 +1080,7 @@ export function createSelectorWindow(deps) {
             for (const id of selector.outputs?.[slot]?.links || []) {
                 const link = g.getLink ? g.getLink(id) : g.links?.[id];
                 const manager = link ? g.getNodeById(link.target_id) : null;
-                if (manager?.type !== "AyaoriProfileManager") continue;
+                if (manager?.type !== "AyaoriControlCenter") continue;
                 const info = findWidget(manager, "display_info");
                 if (info) info.value = "";
                 // Selectorの読込のpreviewはManagerのstatusにも「⚠️ Preview: <profileのfile名>」を書く。

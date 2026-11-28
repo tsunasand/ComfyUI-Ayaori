@@ -1,5 +1,5 @@
 // 線をたどる共通の部品。Ayaori Size Selectorの候補と
-// Ayaori Profile Managerのpromptの入力元（prompt_source.js）の両方で使う（写しを2つ持たない）。
+// Ayaori Control Centerのpromptの入力元（prompt_source.js）の両方で使う（写しを2つ持たない）。
 //
 // ComfyUIのappをimportしない。graphはノードの公開の参照（node.graph、graph.getLink、graph.getNodeById）だけを使う。
 

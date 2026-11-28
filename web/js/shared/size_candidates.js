@@ -4,7 +4,7 @@
 // ある1つのAyaori Profile Selectorの target_resolutions から作る。上流は線をたどって探す（backendの
 // extensions/image_nodes.py の AyaoriSizeSelector._upstream_profile_selectors と同じ規則）:
 //   - たどる線は、受ける側の入力の型（node.inputs[i].type）が AYAORI_PIPE、AYAORI_PROFILE_CONFIG、* のものだけ
-//   - Ayaori Profile Managerでは ayaori_profile_config だけをたどる
+//   - Ayaori Control Centerでは ayaori_profile_config だけをたどる
 //   - mute（mode 2）、bypass（mode 4）のAyaori Profile Selectorは数えない。muteのノードの先はたどらない
 //   - bypassした途中のノードは、frontend が実行の時にするのと同じく、出力 slot と受ける側の型から1本の入力へ解決する
 // 行き着かない時と2つ以上の時は候補を変えず、status にその理由だけを出す。
@@ -14,12 +14,12 @@
 // ComfyUIのappをimportしない。graphはノードの公開の参照（node.graph、graph.getLink、graph.getNodeById）だけを使う。
 
 import { translate } from "../ui/window/i18n.js";
-// 線をたどる部品は graph_links.js に移した（Ayaori Profile Managerの入力元と共用）
+// 線をたどる部品は graph_links.js に移した（Ayaori Control Centerの入力元と共用）
 import { linkOf, nodeById, bypassInputIndex, MODE_MUTED, MODE_BYPASSED } from "./graph_links.js";
 
 export const SIZE_SELECTOR_CLASS = "AyaoriSizeSelector";
 const PROFILE_SELECTOR_CLASS = "AyaoriProfileSelector";
-const PROFILE_MANAGER_CLASS = "AyaoriProfileManager";
+const PROFILE_MANAGER_CLASS = "AyaoriControlCenter";
 const FOLLOWED_TYPES = new Set(["AYAORI_PIPE", "AYAORI_PROFILE_CONFIG", "*"]);
 // 比は約分した2つの数がどちらも21以下の時だけ出す（2100x1100 は 21:11、2200x1300 の 22:13 は出さない）
 const RATIO_LIMIT = 21;
@@ -30,22 +30,22 @@ const MESSAGES = {
     en: {
         notFound: "Cannot get the profile resolutions: no Ayaori Profile Selector found upstream of ayaori_pipe.",
         multiple: "More than one Ayaori Profile Selector is connected to this ayaori_pipe (#{ids}). Do not switch between them; "
-            + "use a separate Ayaori Profile Selector, Ayaori Profile Manager and Ayaori Size Selector for each model.",
+            + "use a separate Ayaori Profile Selector, Ayaori Control Center and Ayaori Size Selector for each model.",
     },
     ja: {
         notFound: "profileの候補を取れません: ayaori_pipeの上流にAyaori Profile Selectorが見つかりません",
         multiple: "1本のayaori_pipeに複数のAyaori Profile Selectorがつながっています（#{ids}）。switch等で切り替えずに、"
-            + "modelごとにAyaori Profile Selector、Ayaori Profile Manager、Ayaori Size Selectorを分けてください",
+            + "modelごとにAyaori Profile Selector、Ayaori Control Center、Ayaori Size Selectorを分けてください",
     },
     "zh-CN": {
         notFound: "无法获取profile的候选：在ayaori_pipe的上游找不到Ayaori Profile Selector",
         multiple: "一条ayaori_pipe上连接了多个Ayaori Profile Selector（#{ids}）。请不要用switch等切换，"
-            + "而是为每个model分别设置Ayaori Profile Selector、Ayaori Profile Manager和Ayaori Size Selector",
+            + "而是为每个model分别设置Ayaori Profile Selector、Ayaori Control Center和Ayaori Size Selector",
     },
     "zh-TW": {
         notFound: "無法取得profile的候選：在ayaori_pipe的上游找不到Ayaori Profile Selector",
         multiple: "一條ayaori_pipe上連接了多個Ayaori Profile Selector（#{ids}）。請不要用switch等切換，"
-            + "而是為每個model分別設置Ayaori Profile Selector、Ayaori Profile Manager和Ayaori Size Selector",
+            + "而是為每個model分別設置Ayaori Profile Selector、Ayaori Control Center和Ayaori Size Selector",
     },
 };
 

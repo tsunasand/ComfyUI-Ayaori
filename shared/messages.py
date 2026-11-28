@@ -454,7 +454,7 @@ ENGLISH_MESSAGES = {
         "code": "size_selector_multiple_profile_selectors",
         "node": "Ayaori Size Selector",
         "en": "Ayaori Size Selector: More than one Ayaori Profile Selector is connected to this ayaori_pipe (#{ids}). "
-              "Do not switch between them; use a separate Ayaori Profile Selector, Ayaori Profile Manager and "
+              "Do not switch between them; use a separate Ayaori Profile Selector, Ayaori Control Center and "
               "Ayaori Size Selector for each model.",
     },
     # Ayaori Image Saverの保存先がoutputの外を指す時。pathは入れない

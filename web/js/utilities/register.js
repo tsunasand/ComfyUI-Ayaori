@@ -158,9 +158,9 @@ app.registerExtension({
 });
 
 // ── Ayaori Wire Breaker ──
-// OFF + "Revert to Widget" 時: キュー時に生成された API プロンプトを後処理し、
+// OFF + "Stop Output Value" 時: キュー時に生成された API プロンプトを後処理し、
 // ブレーカーの下流入力を各ノード自身のウィジェット値へ差し替える（未接続と同じ状態を再現）。
-// OFF + "Block Downstream" は Python 側 (ExecutionBlocker) で完結するため JS では何もしない。
+// OFF + "Stop Downstream" は Python 側 (ExecutionBlocker) で完結するため JS では何もしない。
 function applyWireBreakers(graph, output) {
     // 旧型 Reroute ノードを経由した接続も末端まで辿る
     const collectTargets = (node, slot, visited, results) => {
@@ -185,7 +185,7 @@ function applyWireBreakers(graph, output) {
         const swW = (node.widgets || []).find(w => w.name === "switch");
         const modeW = (node.widgets || []).find(w => w.name === "off_mode");
         if (!swW || swW.value !== false) continue;
-        if (!modeW || modeW.value !== "Revert to Widget") continue;
+        if (!modeW || modeW.value !== "Stop Output Value") continue;
 
         const results = [];
         for (let slot = 0; slot < (node.outputs || []).length; slot++) {

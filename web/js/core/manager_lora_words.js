@@ -1,4 +1,4 @@
-// Ayaori Profile ManagerのLoRA trigger word。純関数だけを置く。
+// Ayaori Control CenterのLoRA trigger word。純関数だけを置く。
 //
 // display_lora_words は "a, !b, c" の形で、"!" の付いた語がOFF。値の意味と取込みの規則は
 // 以前の集約ファイル（updateLoraTags、getConnectedNodeText、

@@ -1,4 +1,4 @@
-"""The prompt source of a Ayaori Profile Manager.
+"""The prompt source of a Ayaori Control Center.
 
 The source follows how `server_prompt` and `positive_prompt` are connected,
 not the switch (`input_prompt_type`) alone. The Manager decides its own source with this, and

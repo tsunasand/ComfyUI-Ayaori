@@ -1,4 +1,4 @@
-// Ayaori Profile Managerの接続図。
+// Ayaori Control Centerの接続図。
 //
 // Managerから ayaori_pipe と ayaori_profile_config でつながっているAyaoriのノードをたどり、図のもと（箱、線、案内）を
 // 組み立てて、Managerのノードの中の SVG に描く。表示だけで、実行は止めない（実行時の検査は各ノードのまま）。
@@ -6,7 +6,7 @@
 // - 下流: Managerの ayaori_pipe 出力から。Reroute は箱にしない。Ayaoriのpipeノードは AYAORI_PIPE の出力だけ、
 //   Lazy Switch と Wire Breaker は線の入った入力に対応する出力を先へたどる。Ayaori以外と subgraph は灰色の箱で止める。
 //   ComfyUIの画面側の mute とバイパスは見ない
-// - Wire Breaker の Break: Block Downstream なら先へ pipe は届かない。Revert to Widget なら、出力の直接の先
+// - Wire Breaker の Stop（switch が false）: Stop Downstream なら先へ pipe は届かない。Stop Output Value なら、出力の直接の先
 //   （Reroute は飛ばす）の入力が必須なら届き、任意か widget の入力なら届かない（キューの時の差し替え
 //   utilities/register.js の applyWireBreakers と同じ規則）。どの線でも届かない箱は枠だけにして
 //   案内の判定から外し、届かない線は破線にする
@@ -91,7 +91,7 @@ const sameId = (a, b) => String(a) === String(b);
 const byId = (a, b) => (Number(a) - Number(b)) || String(a).localeCompare(String(b));
 const isBreak = node => classOf(node) === "AyaoriWireBreaker" && widgetValue(node, "switch") === false;
 
-// Revert to Widget で差し替えられない（pipe がそのまま届く）入力か。applyWireBreakers と同じ:
+// Stop Output Value で差し替えられない（pipe がそのまま届く）入力か。applyWireBreakers と同じ:
 // widget の入力は widget の値へ、nodeData の optional にある入力は未接続へ差し替わり、それ以外はそのまま通る
 function requiredPin(node, inputName) {
     const input = (node?.inputs || []).find(i => i?.name === inputName);
@@ -253,7 +253,7 @@ export function buildPipeMap(manager) {
     const managerId = String(manager.id);
     const managerKey = `m${managerId}`;
     upstream(manager, boxes, edges, managerKey);
-    boxes.push({ key: managerKey, nodeId: manager.id, title: String(manager.title ?? "Ayaori Profile Manager"),
+    boxes.push({ key: managerKey, nodeId: manager.id, title: String(manager.title ?? "Ayaori Control Center"),
                  side: "manager", state: "normal" });
 
     const { nodes, links } = downstreamGraph(manager);
@@ -270,7 +270,7 @@ export function buildPipeMap(manager) {
         if (!linksFrom.has(link.from)) linksFrom.set(link.from, []);
         linksFrom.get(link.from).push(link);
     }
-    // 状態から出る線。Break の Breaker は Block Downstream なら出ない、Revert to Widget なら必須の入力へだけ（live）
+    // 状態から出る線。Stop（switch が false）の Breaker は Stop Downstream なら出ない、Stop Output Value なら必須の入力へだけ（live）
     const stateEdges = new Map();     // 状態 -> [{ to: 状態, link }]（live な線だけ）
     const outEdges = st => {
         if (stateEdges.has(st)) return stateEdges.get(st);
@@ -285,7 +285,7 @@ export function buildPipeMap(manager) {
                 const out = SWITCH_OUTPUT[classOf(info.node)](st.slice(st.indexOf("|") + 1));
                 list = (linksFrom.get(id) || []).filter(l => l.out === out);
                 if (isBreak(info.node)) {
-                    list = widgetValue(info.node, "off_mode") === "Revert to Widget"
+                    list = widgetValue(info.node, "off_mode") === "Stop Output Value"
                         ? list.filter(l => requiredPin(nodes.get(l.to)?.node, l.input)) : [];
                 }
             }

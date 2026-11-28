@@ -1,4 +1,4 @@
-// Ayaori Profile Managerのノード。
+// Ayaori Control Centerのノード（コードの中の短い呼び名は Manager）。
 //
 // ウインドウは廃止し、ノード上に並べる。
 // 上から input_prompt_type、quality_tag_position、LoRA trigger wordの要約の行、trigger wordのボタンの欄、
@@ -18,7 +18,10 @@
 
 import { findWidget, writeWidget } from "../ui/window/widget_bridge.js";
 import { DISPLAY_COLORS, bindStatusWidget } from "../shared/node_status.js";
-import { addGapBefore, excludeFromVueSpare, firstVisibleWidget, hideWidget, makeFlexible, vueNodesEnabled } from "../shared/node_layout.js";
+import {
+    addGapBefore, applySectionLabel, excludeFromVueSpare, firstVisibleWidget, hideWidget, makeFlexible,
+    SECTION_LABEL_HEIGHT, vueNodesEnabled,
+} from "../shared/node_layout.js";
 import { resolveLanguage, translate, LANGUAGE_SETTING_ID } from "../ui/window/i18n.js";
 import { managerPromptState } from "./prompt_source.js";
 import { buildPipeMap, pipeMapStatusLines, renderPipeMap, mapHeight, MAP_MIN_ROWS } from "./pipe_map.js";
@@ -33,7 +36,7 @@ export const HIDDEN_WIDGETS = Object.freeze([
 ]);
 export const LORA_SYNC_MS = 500;
 
-const MANAGER_CLASS = "AyaoriProfileManager";
+const MANAGER_CLASS = "AyaoriControlCenter";
 const NODE_MIN_WIDTH = 400;
 // core/profile_nodes.py の display_info の既定値と同じ文字列（testで一致を確かめる）
 export const PROFILE_INFO_DEFAULT = "Run to load profile info...";
@@ -46,7 +49,8 @@ const WORD_MAX_ROWS = 6;
 const INFO_LINE_HEIGHT = 15;
 const INFO_MIN_LINES = 5;            // 実機で3行は読みにくかった
 const BOX_PADDING = 4;
-const INFO_HEADING_HEIGHT = 16;
+// LoRA Wordsの箱の要約の1行（見出しの下）
+const SUMMARY_HEIGHT = 18;
 
 // ノード上の文
 const TEXT = {
@@ -57,7 +61,6 @@ const TEXT = {
         loraConnected: "connected: {title}",
         loraWireless: "wireless connection",
         loraNone: "not connected",
-        profileInfo: "profile info",
         loraWordsNone: "LoRA words: none",
         loraWordsCount: "LoRA words: {on}/{total} on",
         profileInfoPending: "Run to load profile info...",
@@ -69,7 +72,6 @@ const TEXT = {
         loraConnected: "接続: {title}",
         loraWireless: "無線接続",
         loraNone: "未接続",
-        profileInfo: "profile情報",
         loraWordsNone: "LoRA word: なし",
         loraWordsCount: "LoRA word: {on}/{total} ON",
         profileInfoPending: "実行するとprofile情報を読み込みます",
@@ -81,7 +83,6 @@ const TEXT = {
         loraConnected: "已连接: {title}",
         loraWireless: "无线连接",
         loraNone: "未连接",
-        profileInfo: "profile信息",
         loraWordsNone: "LoRA word: 无",
         loraWordsCount: "LoRA word: {on}/{total} 开启",
         profileInfoPending: "运行后读取profile信息",
@@ -93,7 +94,6 @@ const TEXT = {
         loraConnected: "已連接: {title}",
         loraWireless: "無線連接",
         loraNone: "未連接",
-        profileInfo: "profile資訊",
         loraWordsNone: "LoRA word: 無",
         loraWordsCount: "LoRA word: {on}/{total} 開啟",
         profileInfoPending: "執行後讀取profile資訊",
@@ -205,22 +205,21 @@ function fitWordBox(node) {
     const box = node.ayaoriWordBox;
     const widget = node.ayaoriWordsWidget;
     if (!box || !widget) return;
-    // 語が無い時は欄ごと隠す。高さ0のままだと、frontend 1.57 が入れ物（div.dom-widget size-full）に高さを
-    // 書かず、入れ物がノードの下まで伸びて下のノードのクリックを奪った
-    const empty = !node.ayaoriWordCount;
-    if (widget.hidden !== empty) {
-        widget.hidden = empty;
-        if (widget.options) widget.options.hidden = empty;
+    // 箱は見出しと要約の1行があるので、語が無くても隠さない（ボタンの所だけ高さ0）
+    if (widget.hidden) {
+        widget.hidden = false;
+        if (widget.options) widget.options.hidden = false;
         node.setDirtyCanvas?.(true, true);
     }
-    if (empty) {
+    if (!node.ayaoriWordCount) {
         box.style.height = "0px";
         return;
     }
     const allotted = Number(widget.computedHeight);
     let rows = WORD_MIN_ROWS;
     if (Number.isFinite(allotted) && allotted > 0) {
-        const inner = allotted - 2 * (node.ayaoriWordOuter ?? 10) - 2 * BOX_PADDING + WORD_GAP;
+        const inner = allotted - 2 * (node.ayaoriWordOuter ?? 10) - SECTION_LABEL_HEIGHT - SUMMARY_HEIGHT
+            - 2 * BOX_PADDING + WORD_GAP;
         rows = Math.min(WORD_MAX_ROWS, Math.max(WORD_MIN_ROWS, Math.floor(inner / (WORD_BUTTON_HEIGHT + WORD_GAP))));
     }
     const next = `${wordBoxHeight(rows)}px`;
@@ -480,64 +479,60 @@ export function installManagerNode(nodeType, deps) {
             };
         }
 
-        // 要約・ボタン・開閉は保存しない（frontendはwidgetのserializeを見る）
+        // LoRA Wordsの箱: 見出し、要約の1行、trigger wordのボタンの所（最小2行、最大6行、あふれた分はスクロール。
+        // 語が無ければボタンの所は0）。要約・ボタンは保存しない（frontendはwidgetのserializeを見る）。
+        // 外側はfrontendが大きさを決め、ボタンの所の高さはボタンの行の整数倍にそろえる（実機で2.5行に見えた）
+        const loraBox = deps.document.createElement("div");
+        Object.assign(loraBox.style, {
+            boxSizing: "border-box", flex: "0 0 auto", overflow: "hidden", display: "flex", flexDirection: "column",
+            backgroundColor: DISPLAY_COLORS.background, borderRadius: "4px",
+        });
+        applySectionLabel(loraBox, "LoRA Words");
         const summary = deps.document.createElement("div");
-        summary.style.fontFamily = "monospace";
-        summary.style.fontSize = "11px";
-        summary.style.color = DISPLAY_COLORS.text;
-        summary.style.textAlign = "left";
-        summary.style.padding = "2px 4px";
-        summary.style.whiteSpace = "nowrap";
-        summary.style.overflow = "hidden";
-        summary.style.textOverflow = "ellipsis";
+        Object.assign(summary.style, {
+            fontFamily: "monospace", fontSize: "11px", color: DISPLAY_COLORS.text, textAlign: "left",
+            padding: "2px 4px", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis",
+            boxSizing: "border-box", height: `${SUMMARY_HEIGHT}px`, flex: "0 0 auto",
+        });
         node.ayaoriLoraSummary = summary;
-        const summaryWidget = node.addDOMWidget("lora_summary", "summary", summary, { serialize: false });
-        if (summaryWidget) {
-            summaryWidget.serialize = false;
-            // DOM widget は上下に margin（frontend 1.57で10px）を取るので、その分を足す（22pxだけだと文字が切れた。実機）
-            const margin = Number(summaryWidget.margin);
-            const outer = Number.isFinite(margin) && margin >= 0 ? margin : 10;
-            summaryWidget.computeSize = (width) => [width || 0, 18 + 2 * outer];
-            // Vue表示ではノードの余りを受け取らない（余りは接続図の欄だけ）
-            excludeFromVueSpare(summaryWidget, deps.app);
-        }
-
-        // trigger wordのボタンの欄（伸び縮みする欄。最小2行、最大6行、あふれた分はスクロール。語が無ければ0）
-        // 外側はfrontendが大きさを決め、内側の高さはボタンの行の整数倍にそろえる（実機で2.5行に見えた）
-        const wordsOuter = deps.document.createElement("div");
-        Object.assign(wordsOuter.style, { boxSizing: "border-box", flex: "0 0 auto", overflow: "hidden" });
         const words = deps.document.createElement("div");
         words.setAttribute("data-ayaori", "lora_words_box");
         Object.assign(words.style, {
             display: "flex", flexWrap: "wrap", alignContent: "flex-start", gap: `${WORD_GAP}px`,
-            padding: `${BOX_PADDING}px`, overflowY: "auto", boxSizing: "border-box",
+            padding: `${BOX_PADDING}px`, overflowY: "auto", boxSizing: "border-box", flex: "0 0 auto",
         });
-        wordsOuter.appendChild(words);
+        loraBox.append(summary, words);
         node.ayaoriWordBox = words;
-        const wordsWidget = node.addDOMWidget("lora_words", "ayaori_words", wordsOuter, { serialize: false });
+        const wordsWidget = node.addDOMWidget("lora_words", "ayaori_words", loraBox, { serialize: false });
         if (wordsWidget) {
             wordsWidget.serialize = false;
             makeFlexible(wordsWidget, {});
+            // Vue表示ではノードの余りを受け取らない（余りは接続図の欄だけ）
             excludeFromVueSpare(wordsWidget, deps.app);
+            // DOM widget は上下に margin（frontend 1.57で10px）を取るので、その分も足す
             const margin = Number(wordsWidget.margin);
             const outer = Number.isFinite(margin) && margin >= 0 ? margin : 10;
             node.ayaoriWordOuter = outer;
             node.ayaoriWordsWidget = wordsWidget;
-            const height = rows => wordBoxHeight(rows) + 2 * outer;
-            wordsWidget.options.getMinHeight = () => (node.ayaoriWordCount ? height(WORD_MIN_ROWS) : 0);
-            wordsWidget.options.getMaxHeight = () => (node.ayaoriWordCount ? height(WORD_MAX_ROWS) : 0);
+            const height = rows => SECTION_LABEL_HEIGHT + SUMMARY_HEIGHT + (rows ? wordBoxHeight(rows) : 0) + 2 * outer;
+            wordsWidget.options.getMinHeight = () => height(node.ayaoriWordCount ? WORD_MIN_ROWS : 0);
+            wordsWidget.options.getMaxHeight = () => height(node.ayaoriWordCount ? WORD_MAX_ROWS : 0);
         }
 
         // 接続図の欄（伸び縮みする欄。最小は箱5行分、最大は描いた図の高さ。あふれた分はスクロール）
         {
             const doc = deps.document;
+            // 見出しと地の色は外側の箱に置き、図はその内側でスクロールする（見出しの上に図が重ならない）
             const outer = doc.createElement("div");
-            Object.assign(outer.style, { boxSizing: "border-box", flex: "0 0 auto", overflow: "hidden" });
+            Object.assign(outer.style, {
+                boxSizing: "border-box", flex: "0 0 auto", overflow: "hidden",
+                backgroundColor: DISPLAY_COLORS.background, borderRadius: "4px",
+            });
+            applySectionLabel(outer, "Connections");
             const holder = doc.createElement("div");
             holder.setAttribute("data-ayaori", "pipe_map_box");
             Object.assign(holder.style, {
                 overflowY: "auto", overflowX: "auto", boxSizing: "border-box", height: "100%",
-                backgroundColor: DISPLAY_COLORS.background, borderRadius: "4px",
             });
             const svg = doc.createElementNS("http://www.w3.org/2000/svg", "svg");
             svg.setAttribute("data-ayaori", "pipe_map");
@@ -559,43 +554,30 @@ export function installManagerNode(nodeType, deps) {
                 makeFlexible(mapWidget, {});
                 const margin = Number(mapWidget.margin);
                 const outerMargin = 2 * (Number.isFinite(margin) && margin >= 0 ? margin : 10);
-                mapWidget.options.getMinHeight = () => mapHeight(MAP_MIN_ROWS) + outerMargin;
+                mapWidget.options.getMinHeight = () => mapHeight(MAP_MIN_ROWS) + SECTION_LABEL_HEIGHT + outerMargin;
                 mapWidget.options.getMaxHeight = () =>
-                    Math.max(mapHeight(MAP_MIN_ROWS), Number(node.ayaoriMapHeight) || 0) + outerMargin;
+                    Math.max(mapHeight(MAP_MIN_ROWS), Number(node.ayaoriMapHeight) || 0) + SECTION_LABEL_HEIGHT
+                    + outerMargin;
             }
         }
 
-        // profile情報の欄（実機の後に開閉をやめて常に表示。最小5行、あふれた分はスクロール）
-        // 見出し（SVGの文字。実機で何の欄か分からないと指摘）は枠の外に置き、スクロールしても残す
+        // Profile Infoの箱（実機の後に開閉をやめて常に表示。最小5行、あふれた分はスクロール）。
+        // 見出しと地の色は外側の箱に置き、本文はその内側でスクロールする（スクロールしても見出しが残る）
         const doc = deps.document;
         const infoPanel = doc.createElement("div");
         Object.assign(infoPanel.style, {
             display: "flex", flexDirection: "column", boxSizing: "border-box", flex: "0 0 auto",
+            backgroundColor: DISPLAY_COLORS.background, borderRadius: "4px",
         });
-        const SVG_NS = "http://www.w3.org/2000/svg";
-        const heading = doc.createElementNS(SVG_NS, "svg");
-        heading.setAttribute("height", String(INFO_HEADING_HEIGHT));
-        heading.setAttribute("width", "100%");
-        heading.style.flex = "0 0 auto";
-        const headingText = doc.createElementNS(SVG_NS, "text");
-        headingText.setAttribute("x", "2");
-        headingText.setAttribute("y", String(INFO_HEADING_HEIGHT - 5));
-        headingText.setAttribute("fill", "#aaa");
-        headingText.setAttribute("font-size", "11");
-        headingText.setAttribute("font-family", "sans-serif");
-        headingText.textContent = text(deps.app, "profileInfo");
-        headingText.setAttribute("data-ayaori", "profile_info_heading");
-        heading.appendChild(headingText);
-        node.ayaoriInfoHeading = headingText;
+        applySectionLabel(infoPanel, "Profile Info");
         const info = doc.createElement("div");
         info.setAttribute("data-ayaori", "profile_info");
         Object.assign(info.style, {
             fontFamily: "monospace", fontSize: "11px", lineHeight: `${INFO_LINE_HEIGHT}px`, color: DISPLAY_COLORS.infoText,
             whiteSpace: "pre-wrap", wordBreak: "break-all", overflowY: "auto", padding: `${BOX_PADDING}px`,
-            boxSizing: "border-box", backgroundColor: DISPLAY_COLORS.background, borderRadius: "4px",
-            flex: "1 1 auto", minHeight: "0",
+            boxSizing: "border-box", flex: "1 1 auto", minHeight: "0",
         });
-        infoPanel.append(heading, info);
+        infoPanel.append(info);
         node.ayaoriInfoBox = info;
         const infoWidget = node.addDOMWidget("profile_info", "ayaori_info", infoPanel, { serialize: false });
         if (infoWidget) {
@@ -605,7 +587,7 @@ export function installManagerNode(nodeType, deps) {
             // 上下の margin（frontend 1.57で10px）と見出しの分も足す（足さないと最小の行数が見えない）
             const margin = Number(infoWidget.margin);
             const outer = Number.isFinite(margin) && margin >= 0 ? margin : 10;
-            const height = lines => lines * INFO_LINE_HEIGHT + 2 * BOX_PADDING + INFO_HEADING_HEIGHT + 2 * outer;
+            const height = lines => lines * INFO_LINE_HEIGHT + 2 * BOX_PADDING + SECTION_LABEL_HEIGHT + 2 * outer;
             infoWidget.options.getMinHeight = () => height(INFO_MIN_LINES);
             infoWidget.options.getMaxHeight = () => height(infoLineCount(node));
         }

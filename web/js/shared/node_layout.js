@@ -18,6 +18,28 @@ export function makeFlexible(widget, { minHeight, maxHeight } = {}) {
     return widget;
 }
 
+// ── 欄の見出し ──
+// 欄の左上に描く緑の太字の見出し（Ayaori Prompt Serverの入力欄、Ayaori Control Centerの箱）。文言は英語で固定し、
+// 言語の設定によらない（ノードの欄の名前と同じく英語）。見出しの分だけ要素の上に内側の余白を取り、中身と重ねない
+export const SECTION_LABEL_HEIGHT = 22;
+
+export function sectionLabelImage(label) {
+    const svg = "<svg xmlns='http://www.w3.org/2000/svg' width='250' height='20'>"
+        + "<text x='4' y='14' fill='%2333ee66' font-family='sans-serif' font-size='10px' "
+        + `font-weight='bold'>${label}</text></svg>`;
+    return `url("data:image/svg+xml;utf8,${svg}")`;
+}
+
+export function applySectionLabel(element, label) {
+    if (!element || !element.style) return false;
+    element.style.paddingTop = `${SECTION_LABEL_HEIGHT}px`;
+    element.style.boxSizing = "border-box";
+    element.style.backgroundImage = sectionLabelImage(label);
+    element.style.backgroundRepeat = "no-repeat";
+    element.style.backgroundPosition = "left 2px top 2px";
+    return true;
+}
+
 // ── 余白 ──
 // canvas表示では出力pinの列と最初のwidget、ボタンの前に少し間を空ける。canvas表示だけの表示用のwidget
 // （type "ayaori_gap"、保存しない）を対象の直前に置く。Vue表示（Nodes 2.0）は自分で間を取るので置かない。
@@ -96,7 +118,7 @@ export function addGapBefore(node, target, { app, height = GAP_HEIGHT } = {}) {
 }
 
 // 欄を隠す（値と保存の位置は残す）。canvas表示は hidden と高さ、DOMの欄・入力欄は要素の display で消す。
-// Ayaori Profile Manager・Ayaori Profile Selector・Ayaori Prompt Server と node_status.js に
+// Ayaori Control Center・Ayaori Profile Selector・Ayaori Prompt Server と node_status.js に
 // 同じ写しがあったのを、ここへまとめた（frontendの変更への追従を1か所にするため）
 export function hideWidget(widget) {
     widget.hidden = true;

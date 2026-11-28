@@ -84,10 +84,10 @@ class AyaoriPromptReceiver:
     # 出力の説明。英語だけ
     OUTPUT_TOOLTIPS = (
         "The prompt pipe, passed through unchanged.",
-        "The final positive prompt assembled by Ayaori Profile Manager (quality tags, embeddings, LoRA trigger words "
+        "The final positive prompt assembled by Ayaori Control Center (quality tags, embeddings, LoRA trigger words "
         "and the prompt). Whether the prompt comes from Ayaori Prompt Server or the positive_prompt input follows how "
-        "the Manager's inputs are connected.",
-        "The final negative prompt assembled by Ayaori Profile Manager.",
+        "the Control Center's inputs are connected.",
+        "The final negative prompt assembled by Ayaori Control Center.",
     )
     FUNCTION = "receive"
     CATEGORY = "Ayaori/Prompt"

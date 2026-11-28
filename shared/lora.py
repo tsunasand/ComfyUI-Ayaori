@@ -1,5 +1,5 @@
 """Shared LoRA candidate syntax processing used by the Parser, Ayaori Prompt
-Server, Ayaori List Extractor, and Ayaori Profile Manager.
+Server, Ayaori List Extractor, and Ayaori Control Center.
 """
 
 import os

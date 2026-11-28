@@ -3,7 +3,7 @@ class AyaoriPromptExtractor:
     Receiver を経由せず prompt_pipe を直接受け、prompt_pipe をそのまま出力するので、
     detailer の並びに沿って Extractor どうしを数珠つなぎにできる。
     section_names はカンマ区切りで複数指定可能で、指定順に delimiter で結合して出力する。
-    add_tags_emb が On なら、Manager が作った Tags+Emb (context_positive) を
+    quality_tags が Add なら、Manager が作った Tags+Emb (context_positive) を
     quality_tag_position (Prefix / Suffix) に従って結合する。抽出結果が空なら空のまま。
     negative は Manager が結合した negative 全文をそのまま出力する。
     未定義の名前を指定した場合はエラーにせず、display_status 出力で警告する (フェールソフト)。
@@ -15,7 +15,9 @@ class AyaoriPromptExtractor:
             "required": {
                 "prompt_pipe": ("PROMPT_PIPE",),
                 "section_names": ("STRING", {"default": ""}),
-                "add_tags_emb": ("BOOLEAN", {"default": False, "label_on": "Add Tags+Emb", "label_off": "Sections Only"}),
+                "quality_tags": ("BOOLEAN", {
+                    "default": False, "label_on": "Add", "label_off": "None",
+                    "tooltip": "Add: adds quality tags and embeddings. None: sections only."}),
             }
         }
 
@@ -24,7 +26,7 @@ class AyaoriPromptExtractor:
     FUNCTION = "extract"
     CATEGORY = "Ayaori/Prompt"
 
-    def extract(self, prompt_pipe, section_names, add_tags_emb=False):
+    def extract(self, prompt_pipe, section_names, quality_tags=False):
         from ..shared.text import clean_text_delimiters
         from .json_schema import canonical_section_order
 
@@ -58,7 +60,7 @@ class AyaoriPromptExtractor:
         # section 本文との間は Server の delimiter でつなぐ。抽出結果が空なら
         # Tags+Emb だけを出さない (Tags+Emb は単体で使わない)。
         context = (payload.get("context_positive") or "").strip()
-        if add_tags_emb and prompt_out and context:
+        if quality_tags and prompt_out and context:
             if payload.get("quality_tag_position") == "Suffix":
                 prompt_out = f"{prompt_out}{join_sep}{context}"
             else:

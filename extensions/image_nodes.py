@@ -377,7 +377,7 @@ class AyaoriSizeSelector:
     def _upstream_profile_selectors(cls, prompt, unique_id):
         """The Ayaori Profile Selectors upstream of this node's `ayaori_pipe` in the queued graph, or None
         when this node is not in it. Wires are told apart by the receiving input's type in ComfyUI's
-        node table; a class not in the table is not followed. On Ayaori Profile Manager only
+        node table; a class not in the table is not followed. On Ayaori Control Center only
         `ayaori_profile_config` is followed. A node missing from PROMPT (muted, or a bypass the frontend
         removed) is not there to count."""
         import sys
@@ -389,7 +389,7 @@ class AyaoriSizeSelector:
             entry = prompt.get(node_id) or {}
             class_type = entry.get("class_type")
             inputs = entry.get("inputs") or {}
-            if class_type == "AyaoriProfileManager":
+            if class_type == "AyaoriControlCenter":
                 names = ["ayaori_profile_config"]
             elif node_id == str(unique_id):
                 names = ["ayaori_pipe"]

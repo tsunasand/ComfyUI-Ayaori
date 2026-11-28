@@ -196,7 +196,7 @@ class AyaoriMultiSeed:
             "result": (s1, s2, s3,)
         }
 
-class AyaoriTextCleaner:
+class AyaoriText:
     @classmethod
     def INPUT_TYPES(s):
         return {"required": {"text": ("STRING", {"multiline": True, "default": ""})}}
@@ -584,8 +584,8 @@ class AyaoriWireBreaker:
     input_1〜2 / output_1〜2 の2系統を単一の switch / off_mode で一括遮断できる
     （例: checkpoint の model + clip、AyaoriListExtractor の list_text + lora_stack）。
     OFF 時の動作は off_mode で選択:
-      - Block Downstream: ExecutionBlocker を出力し、下流の実行をサイレントに停止する
-      - Revert to Widget: JS 側がキュー時に下流入力を各ノード自身のウィジェット値へ差し替える
+      - Stop Downstream: ExecutionBlocker を出力し、下流の実行をサイレントに停止する
+      - Stop Output Value: JS 側がキュー時に下流入力を各ノード自身のウィジェット値へ差し替える
         （未接続と同じ状態を再現。下流は実行される。ウィジェット化されていない
         required ピンは差し替え不能のためパススルーにフォールバック）"""
     NUM_WIRES = 2
@@ -594,8 +594,11 @@ class AyaoriWireBreaker:
     def INPUT_TYPES(cls):
         return {
             "required": {
-                "switch": ("BOOLEAN", {"default": True, "label_on": "Pass", "label_off": "Break"}),
-                "off_mode": (["Block Downstream", "Revert to Widget"], {"default": "Block Downstream"}),
+                "switch": ("BOOLEAN", {"default": True, "label_on": "Pass", "label_off": "Stop"}),
+                "off_mode": (["Stop Downstream", "Stop Output Value"], {
+                    "default": "Stop Downstream",
+                    "tooltip": "Stop Downstream: next nodes don't run. "
+                               "Stop Output Value: next nodes run without this value."}),
             },
             "optional": {
                 **{f"input_{i}": (any_type, {"lazy": True}) for i in range(1, cls.NUM_WIRES + 1)},
@@ -608,18 +611,18 @@ class AyaoriWireBreaker:
     CATEGORY = "Ayaori/Routing"
 
     def check_lazy_status(self, switch, off_mode, **kwargs):
-        # OFF + Block 時は上流の評価自体が不要（本ノードしか消費していなければ上流も実行されない）
-        if not switch and off_mode == "Block Downstream":
+        # OFF + Stop Downstream 時は上流の評価自体が不要（本ノードしか消費していなければ上流も実行されない）
+        if not switch and off_mode == "Stop Downstream":
             return []
         # 未接続の入力は kwargs に存在しない。存在しない名前を要求すると
         # NodeInputError になるため、接続済み（kwargs に存在する）入力のみ要求する
         return [f"input_{i}" for i in range(1, self.NUM_WIRES + 1) if f"input_{i}" in kwargs]
 
     def break_wire(self, switch, off_mode, **kwargs):
-        if not switch and off_mode == "Block Downstream":
+        if not switch and off_mode == "Stop Downstream":
             from comfy_execution.graph_utils import ExecutionBlocker
             return tuple(ExecutionBlocker(None) for _ in range(self.NUM_WIRES))
-        # ON、または OFF + Revert（JS が差し替え済みなら本ノードは孤立して実行されない。
+        # ON、または OFF + Stop Output Value（JS が差し替え済みなら本ノードは孤立して実行されない。
         # required ピン等で差し替えできなかった接続へのフォールバックとしてパススルー）
         return tuple(kwargs.get(f"input_{i}") for i in range(1, self.NUM_WIRES + 1))
 

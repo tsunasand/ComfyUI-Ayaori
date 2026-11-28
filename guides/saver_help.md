@@ -50,11 +50,11 @@ jpeg and webp never carry metadata, whatever `metadata_mode` is.
 
 ### What parameters contains
 
-- Prompt and Negative prompt: the prompt built by Ayaori Profile Manager
-- LoRA: the LoRAs combined in Ayaori Profile Manager (from the profile, Ayaori Prompt Server and Ayaori List Extractor), written as `<lora:name:model:clip>`
+- Prompt and Negative prompt: the prompt built by Ayaori Control Center
+- LoRA: the LoRAs combined in Ayaori Control Center (from the profile, Ayaori Prompt Server and Ayaori List Extractor), written as `<lora:name:model:clip>`
 - steps, sampler, scheduler, cfg, seed, image size, model name
 
-`parameters` is not written when `ayaori_pipe` is not connected. Prompt text added or changed after Ayaori Profile Manager, and LoRAs used without going through Ayaori Profile Manager, are not included.
+`parameters` is not written when `ayaori_pipe` is not connected. Prompt text added or changed after Ayaori Control Center, and LoRAs used without going through Ayaori Control Center, are not included.
 
 ### Opening the save folder
 
@@ -114,11 +114,11 @@ jpegとwebpには、`metadata_mode`によらずmetadataを書きません。
 
 ### parametersに入るもの
 
-- promptとNegative prompt: Ayaori Profile Managerが組み立てたprompt
-- LoRA: Ayaori Profile Managerで合わさったLoRA（profile、Ayaori Prompt Server、Ayaori List Extractorの分）を`<lora:名前:model:clip>`の形で
+- promptとNegative prompt: Ayaori Control Centerが組み立てたprompt
+- LoRA: Ayaori Control Centerで合わさったLoRA（profile、Ayaori Prompt Server、Ayaori List Extractorの分）を`<lora:名前:model:clip>`の形で
 - steps、sampler、scheduler、cfg、seed、画像の大きさ、model名
 
-`ayaori_pipe`をつないでいない時は`parameters`を書きません。Ayaori Profile Managerより後で足したり書き換えたりしたpromptと、Ayaori Profile Managerを通さずに使ったLoRAは入りません。
+`ayaori_pipe`をつないでいない時は`parameters`を書きません。Ayaori Control Centerより後で足したり書き換えたりしたpromptと、Ayaori Control Centerを通さずに使ったLoRAは入りません。
 
 ### 保存先のfolderを開く
 
@@ -178,11 +178,11 @@ jpegとwebpには、`metadata_mode`によらずmetadataを書きません。
 
 ### parameters包含的内容
 
-- prompt和Negative prompt: Ayaori Profile Manager组合的prompt
-- LoRA: 在Ayaori Profile Manager中合并的LoRA（来自profile、Ayaori Prompt Server、Ayaori List Extractor），以`<lora:名称:model:clip>`的形式
+- prompt和Negative prompt: Ayaori Control Center组合的prompt
+- LoRA: 在Ayaori Control Center中合并的LoRA（来自profile、Ayaori Prompt Server、Ayaori List Extractor），以`<lora:名称:model:clip>`的形式
 - steps、sampler、scheduler、cfg、seed、图像尺寸、model名称
 
-未连接`ayaori_pipe`时不写入`parameters`。在Ayaori Profile Manager之后添加或修改的prompt，以及未经过Ayaori Profile Manager使用的LoRA不会包含在内。
+未连接`ayaori_pipe`时不写入`parameters`。在Ayaori Control Center之后添加或修改的prompt，以及未经过Ayaori Control Center使用的LoRA不会包含在内。
 
 ### 打开保存文件夹
 
@@ -242,14 +242,14 @@ jpegとwebpには、`metadata_mode`によらずmetadataを書きません。
 
 ### parameters包含的內容
 
-- prompt和Negative prompt: Ayaori Profile Manager組合的prompt
-- LoRA: 在Ayaori Profile Manager中合併的LoRA（來自profile、Ayaori Prompt Server、Ayaori List Extractor），以`<lora:名稱:model:clip>`的形式
+- prompt和Negative prompt: Ayaori Control Center組合的prompt
+- LoRA: 在Ayaori Control Center中合併的LoRA（來自profile、Ayaori Prompt Server、Ayaori List Extractor），以`<lora:名稱:model:clip>`的形式
 - steps、sampler、scheduler、cfg、seed、圖像尺寸、model名稱
 
-未連接`ayaori_pipe`時不寫入`parameters`。在Ayaori Profile Manager之後新增或修改的prompt，以及未經過Ayaori Profile Manager使用的LoRA不會包含在內。
+未連接`ayaori_pipe`時不寫入`parameters`。在Ayaori Control Center之後新增或修改的prompt，以及未經過Ayaori Control Center使用的LoRA不會包含在內。
 
 ### 開啟儲存資料夾
 
-按下「📂 Open Folder」，會以作業系統的檔案管理員（Windows上為檔案總管）開啟最後儲存的圖像所在的資料夾。儲存位置會隨`filename_format`（日期等）變化，因此開啟的是最後一次儲存時的資料夾。
+按下「📂 Open Folder」，會以作業系統的檔案管理程式（Windows 上為檔案總管）開啟最後儲存的圖像所在的資料夾。儲存位置會隨`filename_format`（日期等）變化，因此開啟的是最後一次儲存時的資料夾。
 
 尚未儲存時（剛放置節點後、重新載入頁面後等），不會開啟任何內容，status欄會顯示提示。請先執行一次workflow。

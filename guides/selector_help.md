@@ -27,7 +27,7 @@ Except in the case of step 3, settings other than model_family work at their def
 | opt sampling | Optional sampling settings. Output by Ayaori Opt Sampling Receiver. Intended for hires fix, detailers and the like. |
 | model sampling | The training/prediction method used when generating an image from noise |
 | Resolution | Image sizes recommended for the model, made selectable in Ayaori Size Selector. Enter one "width x height" per line. |
-| quality tag | Positive and negative quality tags added to the prompt. Whether they go before or after the prompt is chosen in Ayaori Profile Manager. |
+| quality tag | Positive and negative quality tags added to the prompt. Whether they go before or after the prompt is chosen in Ayaori Control Center. |
 | LoRA | LoRAs applied automatically when the model is used, and their trigger words |
 | memo | A free memo. Not used for generation. |
 
@@ -65,7 +65,7 @@ When you choose a model that has no profile of its own in Ayaori Profile Selecto
 
 ### Ayaori Size Selector
 
-The choices for `resolution_select` in Ayaori Size Selector are read from the resolution values of the Ayaori Profile Selector upstream on the same `ayaori_pipe`. Only one Ayaori Profile Selector can be connected to one `ayaori_pipe` (a form that switches between them with a switch, etc. also stops at run time). To use two kinds of models in the same workflow, place a Ayaori Profile Selector, Ayaori Profile Manager and Ayaori Size Selector for each model. To use an image size other than the profile's, set Ayaori Size Selector's `use_profile_resolution` to `Local`, and set it with `local_preset_select` or `width` and `height`.
+The choices for `resolution_select` in Ayaori Size Selector are read from the resolution values of the Ayaori Profile Selector upstream on the same `ayaori_pipe`. Only one Ayaori Profile Selector can be connected to one `ayaori_pipe` (a form that switches between them with a switch, etc. also stops at run time). To use two kinds of models in the same workflow, place a Ayaori Profile Selector, Ayaori Control Center and Ayaori Size Selector for each model. To use an image size other than the profile's, set Ayaori Size Selector's `use_profile_resolution` to `Local`, and set it with `local_preset_select` or `width` and `height`.
 
 ## 日本語
 
@@ -96,7 +96,7 @@ modelをLoRA Manager等で削除すると、profileだけが残ることがあ�
 | opt sampling | オプションのsampling設定。Ayaori Opt Sampling Receiverが出力します。hires fixやdetailer等で使用することを想定しています |
 | model sampling | ノイズから画像を生成する際に使用される、学習・予測の方式です |
 | 解像度 | モデルごとに推奨される画像サイズを、Ayaori Size Selectorで選択できるようになります。1行ごとに「幅x高さ」を1つずつ入力します |
-| quality tag | promptに追加するpositiveとnegativeのquality tag。promptの前に追加するか後ろに繋げるかはAyaori Profile Managerで選択します |
+| quality tag | promptに追加するpositiveとnegativeのquality tag。promptの前に追加するか後ろに繋げるかはAyaori Control Centerで選択します |
 | LoRA | model使用時に自動で適用されるLoRAと、そのtrigger word |
 | memo | 自由なメモ。生成には使いません |
 
@@ -134,7 +134,7 @@ Ayaori Profile Selectorで個別のprofileの無いmodelを選んだ際は、現
 
 ### Ayaori Size Selectorとの関係
 
-Ayaori Size Selectorの`resolution_select`の候補は、同じ`ayaori_pipe`の上流にあるAyaori Profile Selectorの解像度の値から読み込まれます。1本の`ayaori_pipe`につなげるAyaori Profile Selectorは1つだけです（switch等で切り替える形も実行時に停止します）。2種類のmodelを同じworkflowで使う時は、modelごとにAyaori Profile Selector、Ayaori Profile Manager、Ayaori Size Selectorを置いてください。profileとは別の画像サイズを使う場合は、Ayaori Size Selectorの`use_profile_resolution`を`Local`にして、`local_preset_select`か`width`・`height`で設定してください。
+Ayaori Size Selectorの`resolution_select`の候補は、同じ`ayaori_pipe`の上流にあるAyaori Profile Selectorの解像度の値から読み込まれます。1本の`ayaori_pipe`につなげるAyaori Profile Selectorは1つだけです（switch等で切り替える形も実行時に停止します）。2種類のmodelを同じworkflowで使う時は、modelごとにAyaori Profile Selector、Ayaori Control Center、Ayaori Size Selectorを置いてください。profileとは別の画像サイズを使う場合は、Ayaori Size Selectorの`use_profile_resolution`を`Local`にして、`local_preset_select`か`width`・`height`で設定してください。
 
 ## 简体中文
 ### 什么是profile
@@ -164,7 +164,7 @@ profile汇总了每个model的设置（加载、分类、sampling、分辨率、
 | opt sampling | 可选的sampling设置。由Ayaori Opt Sampling Receiver输出。设想用于hires fix、detailer等 |
 | model sampling | 从噪声生成图像时使用的训练・预测方式 |
 | 分辨率 | 可在Ayaori Size Selector中选择该model推荐的图像尺寸。每行输入一个「宽x高」 |
-| quality tag | 添加到prompt的positive和negative的quality tag。添加在prompt前面还是后面，在Ayaori Profile Manager中选择 |
+| quality tag | 添加到prompt的positive和negative的quality tag。添加在prompt前面还是后面，在Ayaori Control Center中选择 |
 | LoRA | 使用model时自动应用的LoRA及其trigger word |
 | memo | 自由的备忘。不用于生成 |
 
@@ -202,7 +202,7 @@ Ayaori Profile Selector只记录设置值，不加载model。请在各Loader节�
 
 ### 与Ayaori Size Selector的关系
 
-Ayaori Size Selector的`resolution_select`的候选，从同一`ayaori_pipe`上游的Ayaori Profile Selector的分辨率值读取。一条`ayaori_pipe`只能连接一个Ayaori Profile Selector（用switch等切换的形式也会在运行时停止）。在同一workflow中使用两种model时，请为每个model分别放置Ayaori Profile Selector、Ayaori Profile Manager和Ayaori Size Selector。要使用与profile不同的图像尺寸时，请将Ayaori Size Selector的`use_profile_resolution`设为`Local`，并用`local_preset_select`或`width`・`height`设置。
+Ayaori Size Selector的`resolution_select`的候选，从同一`ayaori_pipe`上游的Ayaori Profile Selector的分辨率值读取。一条`ayaori_pipe`只能连接一个Ayaori Profile Selector（用switch等切换的形式也会在运行时停止）。在同一workflow中使用两种model时，请为每个model分别放置Ayaori Profile Selector、Ayaori Control Center和Ayaori Size Selector。要使用与profile不同的图像尺寸时，请将Ayaori Size Selector的`use_profile_resolution`设为`Local`，并用`local_preset_select`或`width`・`height`设置。
 
 ## 繁體中文
 ### 什麼是profile
@@ -232,7 +232,7 @@ profile彙整了每個model的設定（載入、分類、sampling、解析度、
 | opt sampling | 選用的sampling設定。由Ayaori Opt Sampling Receiver輸出。設想用於hires fix、detailer等 |
 | model sampling | 從雜訊產生圖像時使用的訓練・預測方式 |
 | 解析度 | 可在Ayaori Size Selector中選擇該model建議的圖像尺寸。每行輸入一個「寬x高」 |
-| quality tag | 加到prompt的positive和negative的quality tag。加在prompt前面還是後面，在Ayaori Profile Manager中選擇 |
+| quality tag | 加到prompt的positive和negative的quality tag。加在prompt前面還是後面，在Ayaori Control Center中選擇 |
 | LoRA | 使用model時自動套用的LoRA及其trigger word |
 | memo | 自由的備忘。不用於產生 |
 
@@ -270,4 +270,4 @@ Ayaori Profile Selector只記錄設定值，不載入model。請在各Loader節�
 
 ### 與Ayaori Size Selector的關係
 
-Ayaori Size Selector的`resolution_select`的候選，從同一`ayaori_pipe`上游的Ayaori Profile Selector的解析度值讀取。一條`ayaori_pipe`只能連接一個Ayaori Profile Selector（用switch等切換的形式也會在執行時停止）。在同一workflow中使用兩種model時，請為每個model分別放置Ayaori Profile Selector、Ayaori Profile Manager和Ayaori Size Selector。要使用與profile不同的圖像尺寸時，請將Ayaori Size Selector的`use_profile_resolution`設為`Local`，並用`local_preset_select`或`width`・`height`設定。
+Ayaori Size Selector的`resolution_select`的候選，從同一`ayaori_pipe`上游的Ayaori Profile Selector的解析度值讀取。一條`ayaori_pipe`只能連接一個Ayaori Profile Selector（用switch等切換的形式也會在執行時停止）。在同一workflow中使用兩種model時，請為每個model分別放置Ayaori Profile Selector、Ayaori Control Center和Ayaori Size Selector。要使用與profile不同的圖像尺寸時，請將Ayaori Size Selector的`use_profile_resolution`設為`Local`，並用`local_preset_select`或`width`・`height`設定。

@@ -15,7 +15,7 @@ export const STATUS_MIN_LINES = 3;
 export const STATUS_MAX_LINES = 6;
 export const STATUS_PADDING = 6;
 export const STATUS_LINE_HEIGHT = 15;
-// ノード上の表示欄（status欄、Show Anythingの表示欄、Ayaori Profile Managerのprofile情報・接続図・要約）の色。
+// ノード上の表示欄（status欄、Show Anythingの表示欄、Ayaori Control Centerのprofile情報・接続図・要約）の色。
 // 色の値はここだけに書き、各欄はこれを読む（2026-11-28、欄ごとに値が違っていたのを揃えた）。
 // 文字: 状態を出す欄は橙。文字の多い情報欄（Managerのprofile情報）は読みやすい灰
 export const DISPLAY_COLORS = Object.freeze({

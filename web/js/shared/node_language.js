@@ -1,6 +1,6 @@
 // ノード上の文（確認文、status）の表示言語。
 //
-// 言語はウインドウ・Ayaori Profile Managerと同じ決め方: ComfyUIの設定 Ayaori.Language、auto と不正な値は
+// 言語はウインドウ・Ayaori Control Centerと同じ決め方: ComfyUIの設定 Ayaori.Language、auto と不正な値は
 // Comfy.Locale、合う言語が無ければ英語（ui/window/i18n.js の resolveLanguage）。文を作る時点の設定を読む。
 // 値は ComfyUI の app を読める登録のfile（core/profile_selector.js、core/prompt_server.js）が
 // setNodeLanguageSource で渡す。このfileと、ここから文を引くfile（selector_node.js、server_actions.js、

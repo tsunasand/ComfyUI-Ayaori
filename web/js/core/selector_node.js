@@ -102,7 +102,7 @@ export function managersOnConfigWire(selectorNode) {
             if (!link) continue;
             // 公開APIで解決する（private fieldの _nodes_by_id を使わない）
             const target = typeof graph.getNodeById === "function" ? graph.getNodeById(link.target_id) : null;
-            if (target && target.comfyClass === "AyaoriProfileManager") {
+            if (target && target.comfyClass === "AyaoriControlCenter") {
                 found.push(target);
             }
         }

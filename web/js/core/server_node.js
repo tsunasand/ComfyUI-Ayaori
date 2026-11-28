@@ -16,7 +16,7 @@
 import { FIELDS, beginOperation, checkBeforeOverwrite, randomQuestion } from "./server_overwrite_guard.js";
 import { applyModelFamilyLock, takeFirstFamilyOnCreate } from "./model_family_source.js";
 import { bindStatusWidget, showExecutionErrors } from "../shared/node_status.js";
-import { addGapBefore, firstVisibleWidget, hideWidget, holdMinHeightInVue, makeFlexible, vueNodesEnabled } from "../shared/node_layout.js";
+import { addGapBefore, applySectionLabel, firstVisibleWidget, hideWidget, holdMinHeightInVue, makeFlexible, vueNodesEnabled } from "../shared/node_layout.js";
 
 export const HIDDEN_WIDGETS = Object.freeze([
     "model_family", "content_rating", "delimiter",
@@ -24,7 +24,7 @@ export const HIDDEN_WIDGETS = Object.freeze([
     "prompt_name", "sample_image", "memo",
 ]);
 
-const MULTILINE_LABELS = { prompt_text: "Prompt", negative_prompt: "Negative Prompt" };
+const MULTILINE_LABELS = { prompt_text: "Positive Prompt", negative_prompt: "Negative Prompt" };
 // Vue表示: ノード上でも編集するため、複数行入力に最小の高さを持たせる。伸び縮みする欄にし、
 // ノードを伸ばした分が入力欄にも分かれるようにした（computeSize で固定すると伸びない）
 const MULTILINE_MIN_HEIGHT = { prompt_text: 100, negative_prompt: 100 };
@@ -54,19 +54,9 @@ function setValue(node, name, value) {
     if (w.inputEl) w.inputEl.value = value;
 }
 
-// 複数行入力の見出し。文言は固定
+// 複数行入力の見出し。文言は固定（描き方はAyaori Control Centerの箱と共通の部品）
 function applyMultilineLabel(w, label) {
-    const element = w.inputEl;
-    if (!element || !element.style) return false;
-    const svg = "<svg xmlns='http://www.w3.org/2000/svg' width='250' height='20'>"
-        + "<text x='4' y='14' fill='%2333ee66' font-family='sans-serif' font-size='10px' "
-        + `font-weight='bold'>${label}</text></svg>`;
-    element.style.paddingTop = "22px";
-    element.style.boxSizing = "border-box";
-    element.style.backgroundImage = `url("data:image/svg+xml;utf8,${svg}")`;
-    element.style.backgroundRepeat = "no-repeat";
-    element.style.backgroundPosition = "left 2px top 2px";
-    return true;
+    return applySectionLabel(w.inputEl, label);
 }
 
 // canvas表示の複数行入力の高さ（保存した値。無い・壊れていれば既定）

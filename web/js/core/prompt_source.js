@@ -1,4 +1,4 @@
-// Ayaori Profile Managerのpromptの入力元。backend の core/prompt_source.py の decide の写し。
+// Ayaori Control Centerのpromptの入力元。backend の core/prompt_source.py の decide の写し。
 //
 // 入力元は server_prompt と positive_prompt のつながり方で決め、両方つながる時だけスイッチ（input_prompt_type）の
 // 値で決める。PythonとJSの規則は同じにしておく。

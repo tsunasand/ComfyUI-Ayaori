@@ -7,24 +7,20 @@ import { GAP_TYPE, addGapBefore, firstVisibleWidget, setLayoutApp, vueNodesEnabl
 // （以前は補助ノードの画面をまとめて登録していた集約ファイルにあった）
 setLayoutApp(app);
 
-console.log("==========================================");
-console.log("Ayaori JS loaded");
-console.log("==========================================");
-
 // Ayaori Profile Selector（読込、保存、thumbnail、Size Selectorの候補同期、Managerのpreview、ウインドウ）は
 // selector_node.js、selector_window.js、profile_selector.js へ移した。旧Preset Editorのノードは削除し、
 // presetの編集はSelectorのウインドウの「プリセット」tabへ統合した。
 
-// Ayaori Profile Manager（LoRA trigger word、ayaori.profile_update、ウインドウ）は
+// Ayaori Control Center（LoRA trigger word、ayaori.profile_update、ウインドウ）は
 // manager_lora_words.js、manager_node.js、profile_manager.js へ移した。
 
 // ── Node Colors: title=#3D3D3D, body=#292929 ──
 const NODE_COLOR_TARGETS = [
-    "AyaoriProfileManager", "AyaoriProfileSelector",
+    "AyaoriControlCenter", "AyaoriProfileSelector",
     "AyaoriUniversalLoader", "AyaoriSettingsReceiver",
     "AyaoriPromptServer", "AyaoriPromptReceiver",
     "AyaoriScaleCalc",
-    "AyaoriMultiSeed", "AyaoriTextCleaner",
+    "AyaoriMultiSeed", "AyaoriText",
     "AyaoriImageSaver", "AyaoriLazySwitch4",
     "AyaoriLazySwitch3x3", "AyaoriLazySwitch2x3",
     "AyaoriSizeSelector", "AyaoriTextConcat",
@@ -41,7 +37,7 @@ app.registerExtension({
     },
 
     nodeCreated(node) {
-        // AyaoriProfileManager の大きさは manager_node.js、AyaoriProfileSelector は selector_node.js が決める
+        // AyaoriControlCenter の大きさは manager_node.js、AyaoriProfileSelector は selector_node.js が決める
         // （ウインドウ方式へ移行）
         // AyaoriPromptServer の大きさは server_node.js が決める（ウインドウ方式へ移行）
         if (!NODE_COLOR_TARGETS.includes(node.comfyClass)) return;
@@ -71,7 +67,7 @@ app.registerExtension({
 });
 
 // canvas表示では、ピンの列と最初の欄の間に余白を置く（どのAyaoriのノードも同じ見た目にする。Vue表示では置かない）。
-// 自分で置いているノード（Profile Manager・Profile Selector・Prompt Server・Size Selector・Settings Receiver）には
+// 自分で置いているノード（Control Center・Profile Selector・Prompt Server・Size Selector・Settings Receiver）には
 // 足さない。余白は保存しないので、workflowの読込で置いても値の並びは変わらない
 function addPinGap(node) {
     const first = firstVisibleWidget(node);

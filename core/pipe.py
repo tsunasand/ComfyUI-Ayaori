@@ -1,7 +1,7 @@
 """The namespaced AYAORI_PIPE: construction and integrity.
 
 The pipe stops being a flat bag of keys and becomes a set of owned
-namespaces. Ayaori Profile Manager creates it, each official updater writes one
+namespaces. Ayaori Control Center creates it, each official updater writes one
 namespace, and every official node validates before it reads a single field.
 
 What the pipe carries is limited to two things: values fixed when the Manager
@@ -322,7 +322,7 @@ def _validate_required(pipe, node):
 
 def new_pipe(pipe_id, profile=None, models=None, sampling=None,
              manager_prompt=None, loras=None):
-    """Create the pipe. Only Ayaori Profile Manager calls this.
+    """Create the pipe. Only Ayaori Control Center calls this.
 
     `size` starts empty because nothing has produced it yet; the namespace
     exists so a consumer can tell "not calculated" from "missing".

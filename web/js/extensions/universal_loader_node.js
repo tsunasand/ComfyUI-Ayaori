@@ -91,7 +91,7 @@ function applySamplingLocks(node) {
         if (!w || !SAMPLING_WIDGETS.includes(w.name)) continue;
         const locked = !enabled.includes(w.name);
         if (w.disabled === locked) continue;
-        // canvas表示は widget.disabled、Vue表示は options（Ayaori Profile Managerのスイッチと同じ。Vue表示は動作保証外）
+        // canvas表示は widget.disabled、Vue表示は options（Ayaori Control Centerのスイッチと同じ。Vue表示は動作保証外）
         w.disabled = locked;
         if (w.options) {
             w.options.disabled = locked;

@@ -1,4 +1,4 @@
-// Ayaori Profile Managerの登録。
+// Ayaori Control Centerの登録。
 //
 // ノードの処理は manager_node.js にある。ここでは
 // ComfyUIの app と api を受け渡すだけにする（manager_node.js を app から切り離し、Nodeのtestから
@@ -20,7 +20,7 @@ app.registerExtension({
         });
     },
     async beforeRegisterNodeDef(nodeType, nodeData) {
-        if (nodeData.name !== "AyaoriProfileManager") return;
+        if (nodeData.name !== "AyaoriControlCenter") return;
         installManagerNode(nodeType, {
             app,
             document,

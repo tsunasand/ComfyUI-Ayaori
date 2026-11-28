@@ -106,7 +106,7 @@ def _detected_sampling(value):
     return {"kind": found["kind"], "clip_only": found["clip_only"], "defaults": dict(defaults)}
 
 
-class AyaoriProfileManager:
+class AyaoriControlCenter:
     @classmethod
     def INPUT_TYPES(s):
         return {
@@ -1006,7 +1006,7 @@ class AyaoriPromptServer:
         # なく、Save 経路 (生テキストを解析) と Runtime 経路で同じ入力が別の構造
         # として解釈される原因になっていたため。
 
-        # 下流の AyaoriProfileManager が server_prompt を使用しているかを hidden prompt から判定。
+        # 下流の AyaoriControlCenter が server_prompt を使用しているかを hidden prompt から判定。
         # 入力元が Server でない Manager しか接続されていない場合、
         # 本ノードの prompt 欄から抽出した LoRA は出力せずカットする (項目: LoRA ゲート)。
         # 入力元は Manager 本体と同じ関数 (core/prompt_source.py) で、
@@ -1017,7 +1017,7 @@ class AyaoriPromptServer:
         if prompt is not None and unique_id is not None:
             connected_managers = []
             for node_id, node_info in prompt.items():
-                if node_info.get("class_type") != "AyaoriProfileManager":
+                if node_info.get("class_type") != "AyaoriControlCenter":
                     continue
                 link = node_info.get("inputs", {}).get("server_prompt")
                 if isinstance(link, list) and len(link) >= 1 and str(link[0]) == str(unique_id):
