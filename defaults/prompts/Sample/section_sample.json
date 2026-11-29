@@ -1,0 +1,25 @@
+{
+    "schema_version": 2,
+    "model_family": "illustrious",
+    "content_rating": "sfw",
+    "delimiter": ", ",
+    "sections": {
+        "character_1": {
+            "text": "<character_1:the character>, silver hair, short hair, red eyes"
+        },
+        "costume_1": {
+            "text": "black hoodie, denim shorts"
+        },
+        "gestures": {
+            "text": "standing, smile, looking at viewer"
+        },
+        "background": {
+            "text": "outdoors, city street, cherry blossoms"
+        },
+        "composition": {
+            "text": "1girl, solo, cowboy shot"
+        }
+    },
+    "negative_prompt": "",
+    "memo": "A sample that uses several sections. Ayaori List can replace character_1 and costume_1, and Ayaori Prompt Extractor can take out each section."
+}

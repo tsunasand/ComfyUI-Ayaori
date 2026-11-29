@@ -1,0 +1,19 @@
+{
+    "schema_version": 2,
+    "model_family": "illustrious",
+    "content_rating": "sfw",
+    "delimiter": ", ",
+    "sections": {
+        "character_1": {
+            "text": "<character_1:the character>, long hair, blue eyes"
+        },
+        "costume_1": {
+            "text": "white dress"
+        },
+        "other": {
+            "text": "1girl, solo, standing, flower field, smile, looking at viewer"
+        }
+    },
+    "negative_prompt": "",
+    "memo": "A sample with only the character and the costume in sections. Ayaori List can replace character_1 and costume_1."
+}

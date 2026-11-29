@@ -116,15 +116,21 @@ def _entries(directory):
 
 
 def ensure_store(directory):
-    """Make the store usable or say why it is not."""
+    """Make the store usable or say why it is not.
+
+    A missing store is created from the bundled preset folder, which holds the
+    default set with the bundled presets. It is published whole, so a failed
+    attempt leaves no folder and the next request tries again. A folder that
+    appears meanwhile is kept and checked like any existing one.
+    """
     if not os.path.isdir(directory):
+        # Imported here: `defaults` reads this module's validator.
+        from . import defaults
         try:
-            safe_json.write_json_atomic(
-                os.path.join(directory, DEFAULT_SET + SET_EXTENSION), empty_set(),
-                validator=validate_set_document)
-        except JsonStoreError:
+            defaults.place_preset_store(directory)
+        except defaults.DefaultsError as exc:
+            print(f"[Ayaori] Could not create the preset store: {exc}", flush=True)
             raise PresetSetError("preset_store_unavailable", 500)
-        return
     if not os.path.isfile(os.path.join(directory, DEFAULT_SET + SET_EXTENSION)):
         raise PresetSetError("default_preset_set_missing", 409)
 

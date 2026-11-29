@@ -13,6 +13,7 @@ from . import profile_config
 from . import family_sources
 from . import preset_matching
 from . import preset_sets
+from . import defaults
 from .preset_sets import PresetSetError
 from ..shared import safe_json
 from ..shared import safe_paths
@@ -873,6 +874,13 @@ async def list_prompts(request):
         store = _store_for_request(request)
     except UserScopeError as exc:
         return _scope_error_response(exc)
+    # The first listing from the browser places the bundled sample prompts
+    # when the user has no prompts folder yet. A node run never places them.
+    try:
+        defaults.place_prompt_samples(store.prompts_root)
+    except defaults.DefaultsError as exc:
+        print(f"[Ayaori] Could not place the sample prompts: {exc}", flush=True)
+        return _rejection_response("prompt_listing_failed", status=500)
     try:
         folders_list, prompts_map = store.list_folders_and_prompts()
         return web.json_response({
