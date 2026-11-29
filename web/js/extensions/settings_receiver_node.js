@@ -7,8 +7,12 @@
 // ピンは末尾からだけ外す・足すので、つながっているピンの番号と select_N の番号は常に一致する。ピンの表示名は
 // 選んだ値の名前（未選択なら value_N）。ノードは組が増えた時に伸ばすだけで、隠しても縮めない。
 //
-// 直すのは、作った時、出力の線をつないだ・外した時、値を選んだ時、workflowを開いた時（保存された組の数のまま、
-// 表示名と隠す欄を計算し直す）。
+// 直すのは、作った時、出力の線をつないだ・外した時、値を選んだ時、workflowを開いた時・複製や貼り付けをした時
+// （onConfigure で、保存された組の数に戻して表示名と隠す欄を計算し直す。最後の組に値があれば空き欄を1つ足す）。
+//
+// 読込では、frontend が保存されたピンを戻した後、欄の値を戻す前に、入力と出力の線ごとに onConnectionsChange を
+// 呼ぶ。その時点では欄が全部 (none) に見えるので、arrange が末尾の線の無い組を隠してしまう（線のある組は隠さない）。
+// そのため onConfigure では、今のピンの数ではなく保存されたピンの数（info.outputs）から組を戻す。
 //
 // import すると拡張を登録する（register.js から読み込む）。
 
@@ -82,6 +86,26 @@ function arrange(node, addOnChoice) {
     if ((node.outputs || []).length > before) fitHeight(node, true);
 }
 
+// workflowを開いた時・複製や貼り付けをした時。保存されたピンの数（無ければ今の数）の組を戻し、最後の組に値が
+// あれば空き欄を1つ足す（空き欄の無い保存も、読み込めば項目を足せる形に戻る）。
+// 大きさは frontend が保存の大きさを入れた後なので、ピンを戻す addOutput が広げた幅と高さを元に戻す。空き欄を
+// 足した時だけ、幅はそのままで、足した組が収まるまで高さを伸ばす（値を選んで組が増えた時と同じく縮めない）
+function restorePairs(node, info) {
+    const saved = Array.isArray(info?.outputs) && info.outputs.length ? info.outputs.length : (node.outputs || []).length;
+    let count = Math.max(1, Math.min(MAX_PAIRS, saved));
+    let added = false;
+    if (count < MAX_PAIRS && chosen(node, count)) {
+        count += 1;
+        added = true;
+        const empty = selectOf(node, count);
+        if (empty) empty.value = NONE;    // 隠れていた欄に古い値が残っていても空き欄として出す
+    }
+    const size = Array.isArray(node.size) ? [node.size[0], node.size[1]] : null;
+    showPairs(node, count);
+    if (size && typeof node.setSize === "function") node.setSize(size);
+    if (added) fitHeight(node, true);
+}
+
 function safely(fn, node) {
     try { fn(node); }
     catch (error) { console.warn("[Ayaori] Settings Receiver pins update failed", error); }
@@ -118,9 +142,9 @@ export function installSettingsReceiverNode(nodeType) {
         return result;
     };
     const configure = proto.onConfigure;
-    proto.onConfigure = function () {
+    proto.onConfigure = function (info) {
         const result = configure ? configure.apply(this, arguments) : undefined;
-        safely(n => showPairs(n, (n.outputs || []).length), this);
+        safely(n => restorePairs(n, info), this);
         return result;
     };
 }
