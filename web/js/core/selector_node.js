@@ -68,7 +68,7 @@ export function convertResSelectToCombo(node, options) {
 // ── Size Selector candidate supply ──
 //
 // The one path that feeds resolution_select. Its only input is the Selector's
-// current target_resolutions widget; the Manager's ayaori.profile_update no
+// current target_resolutions widget; the Manager's after-run update no
 // longer carries the list, so a dropdown no longer waits on a Manager run to
 // become usable.
 //

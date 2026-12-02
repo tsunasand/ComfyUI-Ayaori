@@ -11,7 +11,7 @@ setLayoutApp(app);
 // selector_node.js、selector_window.js、profile_selector.js へ移した。旧Preset Editorのノードは削除し、
 // presetの編集はSelectorのウインドウの「プリセット」tabへ統合した。
 
-// Ayaori Control Center（LoRA trigger word、ayaori.profile_update、ウインドウ）は
+// Ayaori Control Center（LoRA trigger word、実行後の表示の更新、ウインドウ）は
 // manager_lora_words.js、manager_node.js、profile_manager.js へ移した。
 
 // ── Node Colors: title=#3D3D3D, body=#292929 ──

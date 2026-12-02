@@ -2,7 +2,6 @@ import os
 import json
 import re
 import folder_paths
-import server
 import comfy.samplers
 from . import preset_matching
 from . import preset_sets
@@ -21,7 +20,7 @@ from .paths import (
     get_model_internal_name,
 )
 from ..shared.text import strip_comments
-from ..shared.lora import parse_lora_text
+from ..shared.lora import lora_stack_to_text, parse_lora_text, split_trigger_text, trigger_word_units
 from .model_family import FamilyRegistryError, node_families, node_user_root, structure_of
 
 
@@ -150,8 +149,11 @@ class AyaoriControlCenter:
             }
         }
 
-    RETURN_TYPES = ("AYAORI_PIPE", "PROMPT_PIPE", "LORA_STACK")
-    RETURN_NAMES = ("ayaori_pipe", "prompt_pipe", "lora_stack")
+    RETURN_TYPES = ("AYAORI_PIPE", "PROMPT_PIPE", "LORA_STACK", "STRING")
+    RETURN_NAMES = ("ayaori_pipe", "prompt_pipe", "lora_stack", "lora_text")
+    OUTPUT_TOOLTIPS = ("", "", "",
+                       "All LoRAs this node outputs (profile + lora_stack_in) as <lora:name:strength> text. "
+                       "The same LoRAs as lora_stack. Connect only one of the two to a loader.")
     FUNCTION = "manage_presets"
     CATEGORY = "Ayaori/Profile"
     OUTPUT_NODE = True
@@ -247,69 +249,38 @@ class AyaoriControlCenter:
 
         sep = profile_config.prompt_delimiter(config)
 
-        # 実行前の display_lora_words で OFF ('!') だった語を覚えておく。
-        # 接続時の再構成で上流に無い語は表示から落ちるため、profile の語の OFF を
-        # 判定するにはここで取っておく必要がある。
-        disabled_before = {
-            part[1:].strip()
-            for part in (w.strip() for w in (display_lora_words or "").replace('，', ',').split(','))
-            if part.startswith("!")
-        }
+        # The value this run received, before it is rebuilt below. The browser
+        # writes the rebuilt words back only while its widget still holds this
+        # value, so a result of a job queued earlier does not undo a change the
+        # user made after queueing it.
+        received_lora_words = display_lora_words if isinstance(display_lora_words, str) else ""
 
-        # Determine active LoRA Trigger Words (Intelligently handle raw input pin vs UI toggle display text with '!' prefix for disabled words)
-        lora_words = ""
-        if LoRA_trigger_words is not None and str(LoRA_trigger_words).strip() != "":
-            in_words = [w.strip() for w in LoRA_trigger_words.replace('，', ',').split(',') if w.strip()]
-            
-            if not display_lora_words or display_lora_words.strip() == "":
-                # First run or uninitialized: default all active
-                lora_words = ", ".join(in_words)
-                display_lora_words = lora_words
-            else:
-                # Parse states from display_lora_words (may contain '!word')
-                disp_parts = [w.strip() for w in display_lora_words.replace('，', ',').split(',') if w.strip()]
-                
-                # Construct active words and reconstruct display_lora_words to match only what's in in_words
-                active_list = []
-                reconstructed_disp = []
-                
-                # Create a map of current display states to preserve them
-                state_map = {} # word -> is_active
-                for part in disp_parts:
-                    if part.startswith("!"):
-                        word = part[1:].strip()
-                        state_map[word] = False
-                    else:
-                        word = part.strip()
-                        state_map[word] = True
-                
-                # Check against in_words to keep only connected words
-                for w in in_words:
-                    is_active = state_map.get(w, True) # default to active if new word
-                    if is_active:
-                        active_list.append(w)
-                        reconstructed_disp.append(w)
-                    else:
-                        reconstructed_disp.append(f"!{w}")
-                
-                lora_words = ", ".join(active_list)
-                display_lora_words = ", ".join(reconstructed_disp)
-        elif display_lora_words and display_lora_words.strip() != "":
-            # When input pin is disconnected to avoid cycles, parse from existing display_lora_words widget
-            disp_parts = [w.strip() for w in display_lora_words.replace('，', ',').split(',') if w.strip()]
-            active_list = []
-            reconstructed_disp = []
-            for part in disp_parts:
-                if part.startswith("!"):
-                    reconstructed_disp.append(part)
-                else:
-                    active_list.append(part)
-                    reconstructed_disp.append(part)
-            lora_words = ", ".join(active_list)
-            display_lora_words = ", ".join(reconstructed_disp)
-        else:
-            lora_words = ""
-            display_lora_words = ""
+        # LoRA Words は実行のたびに作り直す。表示に出るのは、線でつながった
+        # LoRA_trigger_words の語（上流の順）と、今の profile の語だけ。
+        # 前の profile の語や古い保存値のように、どちらにも無い語は外れる。
+        # ON/OFF は実行前の表示の '!' から取るので、出ている間は保たれる。
+        # 語は重みを外した形で見分ける（"(語:0.80)" と画面の "語" を同じ語に
+        # する）。表示は重みを外した語、プロンプトへは届いた形のまま入れる。
+        # 同じ語が状態違いで2回ある保存値（以前の版の "(w:0.80), !w" など）は、
+        # どこかに '!' があればOFF。画面も同じ規則で読む。
+        disabled_before = set()
+        for part in split_trigger_text(display_lora_words):
+            if part.startswith("!"):
+                disabled_before.update(word for word, _form in trigger_word_units(part[1:].strip()))
+        units = []
+        if LoRA_trigger_words is not None:
+            for part in split_trigger_text(LoRA_trigger_words):
+                units.extend(trigger_word_units(part))
+        for part in split_trigger_text(res_lora_trigger_words):
+            units.extend(trigger_word_units(part))
+        shown = {}
+        for word, form in units:
+            # 線と profile の両方にある語は1回だけ。先に来た（線の）形を使う
+            if word not in shown:
+                shown[word] = form
+        trigger_word_list = [form for word, form in shown.items() if word not in disabled_before]
+        lora_words = ", ".join(trigger_word_list)
+        display_lora_words = ", ".join(f"!{w}" if w in disabled_before else w for w in shown)
 
         # Build LoRA Stack from profile's lora_text
         profile_lora_stack, profile_lora_names = parse_lora_text(res_lora_text)
@@ -322,21 +293,18 @@ class AyaoriControlCenter:
         if lora_stack_in and isinstance(lora_stack_in, list):
             merged_lora_stack.extend(lora_stack_in)
 
-        # Merge profile's lora_trigger_words into the active lora_words and display_lora_words
-        profile_tw = [w.strip() for w in (res_lora_trigger_words or "").replace('，', ',').split(',') if w.strip()]
-        if profile_tw:
-            # OFF にした profile の語は使う語へ足さず、表示は '!' 付きで残す
-            existing = [w.strip() for w in lora_words.split(',') if w.strip()] if lora_words else []
-            for tw in profile_tw:
-                if tw not in existing and tw not in disabled_before:
-                    existing.append(tw)
-            lora_words = ", ".join(existing)
-
-            disp_parts = [w.strip() for w in display_lora_words.replace('，', ',').split(',') if w.strip()] if display_lora_words else []
-            for tw in profile_tw:
-                if tw not in disp_parts and f"!{tw}" not in disp_parts:
-                    disp_parts.append(f"!{tw}" if tw in disabled_before else tw)
-            display_lora_words = ", ".join(disp_parts)
+        # The same LoRAs as merged_lora_stack, as text for loaders that read
+        # <lora:...> tags. A name the text cannot carry stops the run whether
+        # or not lora_text is connected: this node is cached and the cache key
+        # does not include downstream links, so an empty text produced while
+        # unconnected would later reach a newly connected loader unchanged and
+        # drop the LoRAs without a word. A stop returns no ui output, so the
+        # widgets are not rewritten with a result that was never output.
+        lora_text, unwritable_lora = lora_stack_to_text(merged_lora_stack, folder_paths.get_folder_paths("loras"))
+        if unwritable_lora is not None:
+            from ..shared import messages as messages
+            raise RuntimeError(messages.text("control_center_lora_text_unwritable",
+                                             messages.current_language(), name=unwritable_lora))
 
         # Prompt combining system with LoRA Trigger Words support
         def combine_prompt_system(prompt_text, lora_w, tag, emb, position, sep_char):
@@ -424,21 +392,27 @@ class AyaoriControlCenter:
                     + (f"{sampling_line}\n" if sampling_line is not None else "") + \
                     f"Resolution: {res_label}{lora_info}"
 
-        if unique_id is not None:
-            server.PromptServer.instance.send_sync("ayaori.profile_update", {
-                "node_id": unique_id,
-                "display_info": info_text,
-                "display_status": status,
-                # Four keys are gone. The quality tags and
-                # the memo had duplicate widgets to sync into and no longer do;
-                # target_resolutions fed every Ayaori Size Selector on the
-                # canvas, which made running the Manager a precondition for
-                # updating a dropdown. The Selector supplies that directly now.
-                "display_lora_words": display_lora_words,
-                # Only the code. The status line is the browser's,
-                # kept apart from display_status.
-                "prompt_source": source,
-            })
+        # What the browser writes back into this node after the run. It goes
+        # in the node's ui output rather than a server event: when the run hits
+        # the cache this node does not execute, but ComfyUI still sends the
+        # cached ui output to the browser, so the widgets are corrected either
+        # way. No node id is included, because a cached result may have been
+        # produced by another node with the same inputs; the browser writes to
+        # the node that received it.
+        profile_update = {
+            "display_info": info_text,
+            "display_status": status,
+            # Four keys are gone. The quality tags and
+            # the memo had duplicate widgets to sync into and no longer do;
+            # target_resolutions fed every Ayaori Size Selector on the
+            # canvas, which made running the Manager a precondition for
+            # updating a dropdown. The Selector supplies that directly now.
+            "display_lora_words": display_lora_words,
+            "display_lora_words_input": received_lora_words,
+            # Only the code. The status line is the browser's,
+            # kept apart from display_status.
+            "prompt_source": source,
+        }
 
         # The pipe is namespaced and the Manager is its only
         # producer. The old flat fields are gone rather than kept as a
@@ -484,7 +458,7 @@ class AyaoriControlCenter:
             },
             loras={
                 "stack": [list(entry) for entry in merged_lora_stack],
-                "trigger_words": [w.strip() for w in (lora_words or "").replace('，', ',').split(',') if w.strip()],
+                "trigger_words": trigger_word_list,
                 # Reserved for the future selection nodes. Nothing
                 # implements a selection over it yet.
                 "entries": [],
@@ -509,7 +483,8 @@ class AyaoriControlCenter:
         # Manager が positive を組み立てたときと同じ Prefix / Suffix に揃える。
         prompt_pipe["quality_tag_position"] = quality_tag_position
 
-        return {"ui": {"text": [status]}, "result": (ayaori_pipe, prompt_pipe, merged_lora_stack)}
+        return {"ui": {"text": [status], "ayaori_profile_update": [profile_update]},
+                "result": (ayaori_pipe, prompt_pipe, merged_lora_stack, lora_text)}
 
 class AyaoriProfileSelector:
     @classmethod

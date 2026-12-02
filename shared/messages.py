@@ -209,6 +209,26 @@ MESSAGES["selector_sampling_detected_invalid"] = {
     "zh-TW": "Ayaori Profile Selector: 無法讀取載入時判定的模型取樣設定。請在視窗中重新載入模型。",
 }
 
+# A LoRA name that lora_text cannot carry: an absolute path outside every LoRA
+# folder, or a name containing ":", "<", ">" or a line break. {name} is the
+# name as the LoRA stack holds it. The run stops even when lora_text is not
+# connected, because a cached empty result would otherwise reach a loader
+# connected later; the sentence says so to explain a stop in a lora_stack-only
+# workflow.
+MESSAGES["control_center_lora_text_unwritable"] = {
+    "code": "lora_text_unwritable",
+    "node": "Ayaori Control Center",
+    "en": "Ayaori Control Center: The LoRA \"{name}\" cannot be written as <lora:...> text for lora_text. Move the "
+          "file into a ComfyUI LoRA folder, or remove \":\", \"<\" and \">\" from the file name. (This check runs even "
+          "when lora_text is not connected.)",
+    "ja": "Ayaori Control Center: LoRA「{name}」を lora_text の <lora:…> の文字にできません。fileをComfyUIのLoRAフォルダへ"
+          "移すか、file名から「:」「<」「>」を外してください。（lora_text をつないでいなくても、この確認で止まります）",
+    "zh-CN": "Ayaori Control Center: 无法将 LoRA“{name}”写成 lora_text 的 <lora:…> 文本。请将文件移到 ComfyUI 的 LoRA "
+             "文件夹中，或从文件名中删除“:”“<”“>”。（即使未连接 lora_text，此检查也会停止运行）",
+    "zh-TW": "Ayaori Control Center: 無法將 LoRA「{name}」寫成 lora_text 的 <lora:…> 文字。請將檔案移到 ComfyUI 的 LoRA "
+             "資料夾中，或從檔名中刪除「:」「<」「>」。（即使未連接 lora_text，此檢查也會停止執行）",
+}
+
 # Ayaori Universal Loader の文。
 # codeは鍵と同じ。{node} は止めたノードの表示名
 _LOADER = "Ayaori Universal Loader"

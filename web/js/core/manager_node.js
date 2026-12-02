@@ -26,8 +26,8 @@ import { resolveLanguage, translate, LANGUAGE_SETTING_ID } from "../ui/window/i1
 import { managerPromptState } from "./prompt_source.js";
 import { buildPipeMap, pipeMapStatusLines, renderPipeMap, mapHeight, MAP_MIN_ROWS } from "./pipe_map.js";
 import {
-    parseWordStates, serializeWordStates, mergeUpstream, toggleWord,
-    readSourceText, scanWireless, summarize,
+    parseWordStates, serializeWordStates, mergeUpstream, mergeUpstreamKeepingOthers, toggleWord,
+    readSourceText, summarize,
 } from "./manager_lora_words.js";
 
 // quality_tag_position はノード上に出す。ウインドウは廃止
@@ -59,7 +59,6 @@ const TEXT = {
         sourcePositive: "prompt: input from positive_prompt",
         sourceNone: "No prompt input (only quality tags will be used).",
         loraConnected: "connected: {title}",
-        loraWireless: "wireless connection",
         loraNone: "not connected",
         loraWordsNone: "LoRA words: none",
         loraWordsCount: "LoRA words: {on}/{total} on",
@@ -70,7 +69,6 @@ const TEXT = {
         sourcePositive: "prompt: positive_prompt から入力",
         sourceNone: "promptの入力がありません（品質tagだけになります）",
         loraConnected: "接続: {title}",
-        loraWireless: "無線接続",
         loraNone: "未接続",
         loraWordsNone: "LoRA word: なし",
         loraWordsCount: "LoRA word: {on}/{total} ON",
@@ -81,7 +79,6 @@ const TEXT = {
         sourcePositive: "prompt: 从 positive_prompt 输入",
         sourceNone: "没有prompt输入（只会使用质量tag）",
         loraConnected: "已连接: {title}",
-        loraWireless: "无线连接",
         loraNone: "未连接",
         loraWordsNone: "LoRA word: 无",
         loraWordsCount: "LoRA word: {on}/{total} 开启",
@@ -92,7 +89,6 @@ const TEXT = {
         sourcePositive: "prompt: 從 positive_prompt 輸入",
         sourceNone: "沒有prompt輸入（只會使用品質tag）",
         loraConnected: "已連接: {title}",
-        loraWireless: "無線連接",
         loraNone: "未連接",
         loraWordsNone: "LoRA word: 無",
         loraWordsCount: "LoRA word: {on}/{total} 開啟",
@@ -126,23 +122,18 @@ function inputIndex(node, name) {
     return (node.inputs || []).findIndex(input => input.name === name);
 }
 
-function isConnected(node, name) {
-    const index = inputIndex(node, name);
-    return index >= 0 && node.inputs[index].link != null;
-}
-
 function graphOf(node, fallback) {
     return node.graph || fallback || null;
 }
 
 function sourceLabel(node, app) {
-    const source = loraSource(node, graphOf(node, app && app.graph));
+    const source = loraSource(node);
     if (source.kind === "connected") {
         // 同じタイトルのノードを見分けるためノード番号を付ける（実機で指摘）
         const label = source.id != null ? `#${source.id} ${source.title || ""}`.trim() : (source.title || "?");
         return text(app, "loraConnected", { title: label });
     }
-    return text(app, source.kind === "wireless" ? "loraWireless" : "loraNone");
+    return text(app, "loraNone");
 }
 
 function updateSummary(node) {
@@ -263,8 +254,8 @@ function watchValue(widget, onChange) {
     }
 }
 
-// 取込み元: 接続していれば接続元ノード、未接続なら workflow 全体の走査（無線）
-export function loraSource(node, graph) {
+// 取込み元: 接続していれば接続元ノード、未接続なら上流の語は無い
+export function loraSource(node) {
     const index = inputIndex(node, "LoRA_trigger_words");
     if (index >= 0 && node.inputs[index].link != null) {
         const source = typeof node.getInputNode === "function" ? node.getInputNode(index) : null;
@@ -276,25 +267,32 @@ export function loraSource(node, graph) {
             id: source ? source.id : null,
         };
     }
-    const text = scanWireless(graph && graph.nodes);
-    return { kind: text ? "wireless" : "none", text, title: "" };
+    return { kind: "none", text: "", title: "" };
 }
 
 export function syncLoraWords(node, graph, canvas) {
     const w = findWidget(node, "display_lora_words");
     if (!w) return false;
-    const source = loraSource(node, graph);
+    const source = loraSource(node);
     // 取込み元の表示は語の取込みと分ける。語が同じでも、接続の種類・接続元の番号・
     // タイトルが変われば要約を書き直す（widget へは書かない）
     const label = `${source.kind}:${source.id ?? ""}:${source.title ?? ""}`;
     const labelChanged = node.ayaoriLoraSourceLabel !== label;
     node.ayaoriLoraSourceLabel = label;
-    // 上流が前回の確認と同じなら何もしない（backendが足したprofileの語を消さないため）
-    const key = `${source.kind === "connected" ? "c" : "w"}:${source.text}`;
     const current = String(w.value ?? "");
-    const next = node.ayaoriLoraUpstreamKey === key ? current
-        : serializeWordStates(mergeUpstream(parseWordStates(current), source.text));
-    node.ayaoriLoraUpstreamKey = key;
+    const previous = node.ayaoriLoraUpstreamText;
+    let next = current;
+    if (previous === undefined) {
+        // ノードを置いた直後・読込の直後の最初の確認。表示が空なら失う状態が無いので上流の語を
+        // 書く（線がつながったまま貼り付けたノードにも語が出る）。空でなければ保存された表示を
+        // 正として書かない。欄の値の復元より先に書いても復元が後から上書きし、次の確認は上流が
+        // 同じなので書かないため、どちらの順でも復元した語は増えも減りもしない
+        if (!current.trim()) next = serializeWordStates(mergeUpstream([], source.text));
+    } else if (previous !== source.text) {
+        // 上流が変わった時だけ書く。同じなら何もしない（backend が足した profile の語を消さないため）
+        next = serializeWordStates(mergeUpstreamKeepingOthers(parseWordStates(current), previous, source.text));
+    }
+    node.ayaoriLoraUpstreamText = source.text;
     if (next === current) {
         if (labelChanged) updateSummary(node);
         return false;
@@ -314,24 +312,27 @@ export function toggleLoraWord(node, word, graph, canvas) {
     return true;
 }
 
-// 実行後のbackend push（ayaori.profile_update）
-export function applyProfileUpdate(graph, detail) {
-    if (!graph || typeof graph.getNodeById !== "function" || !detail) return false;
-    let node = graph.getNodeById(detail.node_id);
-    if (!node && typeof detail.node_id === "string" && /^\d+$/.test(detail.node_id)) {
-        node = graph.getNodeById(Number(detail.node_id));
-    }
-    if (!isManager(node)) return false;
+// 実行後の表示の更新。backend は返り値の ui の ayaori_profile_update に載せ、onExecuted が受け取った
+// ノード自身へ渡す。キャッシュに当たってノードが実行されない時も、ComfyUI が前の実行の ui を送り直すので
+// 表示が直る。中身にノード番号は無い（キャッシュの結果は同じ入力の別のノードの物のことがある）
+export function applyProfileUpdate(node, detail) {
+    if (!isManager(node) || !detail) return false;
     // backend が送る入力元で行を書き直す（行は display_status とは別に持つ）
     if (SOURCE_KEYS[detail.prompt_source]) node.ayaoriSourceLine = text(node.ayaoriApp, SOURCE_KEYS[detail.prompt_source]);
     for (const name of ["display_info", "display_status", "display_lora_words"]) {
+        // display_lora_words も線の有無や空かどうかにかかわらず書く。backend が線の語と
+        // profile の語から作り直した結果なので、空なら表示する語が無い
         if (detail[name] === undefined) continue;
-        if (name === "display_lora_words" && !isConnected(node, "LoRA_trigger_words")
-            && !String(detail[name] ?? "").trim()) {
-            continue;
-        }
         const w = findWidget(node, name);
         if (!w) continue;
+        // ただし、今の値がその実行の受け取った値と同じ時だけ書く。違えば投入の後にユーザーのON/OFFや
+        // 線の語の取込みが変えたので、先に投入したジョブの結果（キャッシュでも実行でも）で戻さない。
+        // 書かなかった分は次の実行で backend が今の値から作り直す。受け取った値が無ければ今の値を守る
+        if (name === "display_lora_words"
+            && (typeof detail.display_lora_words_input !== "string"
+                || String(w.value ?? "") !== detail.display_lora_words_input)) {
+            continue;
+        }
         w.value = detail[name];
         if (w.inputEl) w.inputEl.value = detail[name];
     }
@@ -650,6 +651,16 @@ export function installManagerNode(nodeType, deps) {
         applyServerPromptState(this, graph, canvas());
         syncLoraWords(this, graph, canvas());
         refreshPipeMap(this);
+        return result;
+    };
+
+    const originalExecuted = proto.onExecuted;
+    proto.onExecuted = function (output) {
+        const result = originalExecuted ? originalExecuted.apply(this, arguments) : undefined;
+        const items = output && output.ayaori_profile_update;
+        if (Array.isArray(items) && items.length > 0 && applyProfileUpdate(this, items[0])) {
+            this.setDirtyCanvas?.(true, false);
+        }
         return result;
     };
 
