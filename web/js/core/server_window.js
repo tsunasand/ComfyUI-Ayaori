@@ -43,6 +43,7 @@ const DICTIONARY = {
         name: "Prompt name", modelFamily: "Model family", contentRating: "Content rating",
         delimiter: "Delimiter", positive: "Prompt", negative: "Negative Prompt", memo: "Memo",
         thumbnail: "Thumbnail", dropHere: "Drop an image here", deleteThumbnail: "Delete thumbnail",
+        thumbHeld: 'When you save, this image becomes the thumbnail of "{name}".',
         openFolder: "Open image folder", changedElsewhere: "Changed elsewhere while you were editing.",
         loading: "Loading…", status: "Status",
         invalid_folder_name: "Invalid folder name.", folder_depth_exceeded: "Folders can be at most 3 levels deep.",
@@ -63,6 +64,7 @@ const DICTIONARY = {
         name: "prompt名", modelFamily: "Model family", contentRating: "Content rating",
         delimiter: "区切り", positive: "Prompt", negative: "Negative Prompt", memo: "Memo",
         thumbnail: "サムネイル", dropHere: "ここに画像をドロップ", deleteThumbnail: "サムネイルを削除",
+        thumbHeld: "保存すると、この画像が「{name}」のサムネイルになります",
         openFolder: "画像フォルダを開く", changedElsewhere: "編集中に別の経路で変更されました。",
         loading: "読み込み中…", status: "状態",
         invalid_folder_name: "フォルダ名が正しくありません。", folder_depth_exceeded: "フォルダは3階層までです。",
@@ -83,6 +85,7 @@ const DICTIONARY = {
         name: "prompt名称", modelFamily: "Model family", contentRating: "Content rating",
         delimiter: "分隔符", positive: "Prompt", negative: "Negative Prompt", memo: "Memo",
         thumbnail: "缩略图", dropHere: "将图片拖放到这里", deleteThumbnail: "删除缩略图",
+        thumbHeld: "保存后，此图片将成为「{name}」的缩略图",
         openFolder: "打开图片文件夹", changedElsewhere: "编辑期间已在其他地方被修改。",
         loading: "加载中…", status: "状态",
         invalid_folder_name: "文件夹名称无效。", folder_depth_exceeded: "文件夹最多3层。",
@@ -103,6 +106,7 @@ const DICTIONARY = {
         name: "prompt名稱", modelFamily: "Model family", contentRating: "Content rating",
         delimiter: "分隔符號", positive: "Prompt", negative: "Negative Prompt", memo: "Memo",
         thumbnail: "縮圖", dropHere: "將圖片拖放到這裡", deleteThumbnail: "刪除縮圖",
+        thumbHeld: "儲存後，此圖片將成為「{name}」的縮圖",
         openFolder: "開啟圖片資料夾", changedElsewhere: "編輯期間已在其他地方被修改。",
         loading: "載入中…", status: "狀態",
         invalid_folder_name: "資料夾名稱無效。", folder_depth_exceeded: "資料夾最多3層。",
@@ -147,6 +151,7 @@ const STYLE = `
   background: var(--comfy-input-bg, #333); color: var(--input-text, #ddd);
   border: 1px solid var(--border-color, #555); border-radius: 4px; font-family: monospace; font-size: 12px; }
 .ayaori-sv-thumbbox { display: flex; gap: 8px; align-items: center; }
+.ayaori-sv-held { margin-top: 4px; font-size: 12px; }
 .ayaori-sv-drop { flex: 1; min-height: 72px; border: 2px dashed rgba(255,255,255,.2); border-radius: 4px;
   display: flex; align-items: center; justify-content: center; font-size: 11px; color: #888; }
 .ayaori-sv-drop.ayaori-over { border-color: #4CAF50; }
@@ -177,7 +182,52 @@ const state = {
     atRoot: false,
     // 一覧と木のスクロール位置。key は見ている中身（keepScroll を見る）
     listScroll: { key: null, top: 0 }, treeScroll: { key: null, top: 0 },
+    // 別名保存の前（名前欄が読込中のpromptの名前と違う時）にドロップした画像 { node, file, url }。
+    // すぐ送ると読込中のpromptのthumbnailが確認なしで置き換わったので、窓の中に持ち、窓からの保存が
+    // 成功した後に保存した名前で送る。読込・再読込・クリア・閉じる・対象の替わりで捨てる
+    heldThumb: null, followHeldName: null,
+    // 窓からの保存の返事を待っている間。待つ間のドロップは受け付けない（保存の成功で名前欄が保存した名前に
+    // 戻るので、待つ間に預けた画像の付く先が先の名前になり、次の保存で先のpromptのthumbnailを置き換えた）。
+    // 真偽でなく数で持つ: 保存を続けて押すと返事を待つ保存が重なり、先に返った方が待ちを解くと、
+    // もう一方がまだ待っている間にドロップを受け付けてしまうため
+    savingCount: 0,
 };
+
+function dropHeldThumbnail() {
+    const held = state.heldThumb;
+    state.heldThumb = null;
+    if (held?.url) {
+        try { URL.revokeObjectURL(held.url); } catch (_) { /* 見せるためだけのURL */ }
+    }
+}
+
+function holdThumbnail(node, file) {
+    dropHeldThumbnail();
+    let url = "";
+    try { url = URL.createObjectURL(file); } catch (_) { url = ""; }
+    state.heldThumb = { node, file, url };
+}
+
+function heldThumbnailFor(node) {
+    return state.heldThumb && state.heldThumb.node === node ? state.heldThumb : null;
+}
+
+// 窓からの保存が成功した後に呼ぶ。held は保存を押した時に預けていた画像（heldThumbnailFor で控えたもの）。
+// 送る時に預けている画像を使うと、保存の返事を待つ間に別の名前で預けた画像が先の保存の Prompt に付いた。
+// 待つ間に預けた次の画像は残す。保存した名前（今の読込中）で送り、一覧の覚えを捨てる。
+// 付けられなかった時は false（送るものが無い時は true）
+async function attachHeldThumbnail(node, t, held) {
+    if (!held || held.node !== node) return true;
+    if (state.heldThumb === held) {
+        dropHeldThumbnail();
+    } else if (held.url) {
+        try { URL.revokeObjectURL(held.url); } catch (_) { /* 見せるためだけのURL */ }
+    }
+    const name = loadedName(node);
+    const attached = await actions.uploadThumbnail(node, held.file, deps(t), { afterSave: true });
+    state.thumbCache.delete(name);
+    return attached;
+}
 
 // 描き直しても一覧と木のスクロール位置を保つ。描き直しは入れ物を作り直すので、保たないと先頭へ戻る
 // （実機で、下の方のタイルを選ぶと一覧が先頭へ戻り、選んだタイルが見えなくなった）。
@@ -494,11 +544,25 @@ async function clickTile(doc, t, host, node, item) {
     }
     if (ticket !== state.clickTicket || choice === "cancel") return;
     if (choice === "save") {
-        const saved = await actions.savePrompt(node, { folderPath: loadedFolder(node),
-            name: String(value(node, "prompt_name")).trim(), confirmed: true }, deps(t));
+        const held = heldThumbnailFor(node);
+        let saved;
+        state.savingCount += 1;
+        try {
+            saved = await actions.savePrompt(node, { folderPath: loadedFolder(node),
+                name: String(value(node, "prompt_name")).trim(), confirmed: true }, deps(t));
+        } finally {
+            state.savingCount -= 1;
+        }
         forgetHover(loadedPathOf(node));
         if (!saved) {
             serverWindow.redraw();
+            return;
+        }
+        // 次の読込で預けた画像を捨てる前に、保存した名前へ送り終える。付けられなかった時は読み込まずに止める
+        // （読み込むと status が「Loaded: …」に替わり、画像を付けられなかったことが見えなくなった。
+        // 保存が失敗した時と同じ。本文は保存済みなので、もう一度タイルを押せば確認なしで読み込める）
+        if (!await attachHeldThumbnail(node, t, held)) {
+            await refreshList();
             return;
         }
     }
@@ -550,6 +614,7 @@ async function clearLoaded(doc, t, host, node) {
             if (choice !== "clear" || !valid()) return;
         }
         actions.clearPrompt(node, deps(t));
+        dropHeldThumbnail();
         state.selected = null;
         forgetHover(loadedAtStart);
         serverWindow.redraw();
@@ -564,6 +629,7 @@ async function loadSelected(node, path, t, { skipCheck = false } = {}) {
     const { folder, name } = splitPath(path);
     const loaded = await actions.loadPrompt(node, { folderPath: folder, name, skipCheck }, deps(t));
     if (loaded) {
+        dropHeldThumbnail();
         state.selected = null;
         state.atRoot = false;   // 読み込んだpromptのfolderが保存先になる
         forgetHover(path);
@@ -720,7 +786,10 @@ function renderEditor(doc, t, holder, node, syncs) {
     nameInput.type = "text";
     nameInput.value = value(node, "prompt_name");
     nameInput.placeholder = t("name");
-    nameInput.addEventListener("input", () => actions.setPromptName(node, nameInput.value, deps()));
+    nameInput.addEventListener("input", () => {
+        actions.setPromptName(node, nameInput.value, deps());
+        state.followHeldName?.();   // 預けた画像の付く先の名前を、打つたびに追従させる
+    });
     syncs.push(() => {
         if (doc.activeElement !== nameInput && nameInput.value !== value(node, "prompt_name")) {
             nameInput.value = value(node, "prompt_name");
@@ -826,7 +895,7 @@ function renderEditor(doc, t, holder, node, syncs) {
 
     const ops = operationState({ selectedPath: state.selected, loadedPath: loadedPathOf(node) });
     const mark = (button, name) => { button.setAttribute("data-ayaori", name); return button; };
-    renderThumbnailField(doc, t, holder, node, ops, mark);
+    renderThumbnailField(doc, t, holder, node, ops, mark, syncs);
 
     const status = el(doc, "div", { className: "ayaori-sv-status", text: value(node, "display_status") });
     syncs.push(() => { status.textContent = value(node, "display_status"); });
@@ -878,11 +947,19 @@ function renderOperations(doc, t, holder, node, host, syncs) {
     });
     const atRoot = state.atRoot;   // 一番上には保存できない
     const save = guarded(mark(el(doc, "button", { text: t("save") }), "server_save"), ops.save && !atRoot, t, async () => {
-        const saved = await actions.savePrompt(node,
-            { folderPath: loadedFolder(node), name: String(value(node, "prompt_name")).trim() }, deps(t));
+        const held = heldThumbnailFor(node);
+        let saved;
+        state.savingCount += 1;
+        try {
+            saved = await actions.savePrompt(node,
+                { folderPath: loadedFolder(node), name: String(value(node, "prompt_name")).trim() }, deps(t));
+        } finally {
+            state.savingCount -= 1;
+        }
         if (saved) {
             state.selected = null;
             forgetHover(loadedPathOf(node));
+            await attachHeldThumbnail(node, t, held);
             state.thumbCache.delete(value(node, "prompt_name"));
         }
         await refreshList();
@@ -925,7 +1002,7 @@ function renderOperations(doc, t, holder, node, host, syncs) {
 }
 
 // thumbnailの追加（drop）と削除。ノード上は表示だけ
-function renderThumbnailField(doc, t, holder, node, ops, mark) {
+function renderThumbnailField(doc, t, holder, node, ops, mark, syncs) {
     const drop = el(doc, "div", { className: "ayaori-sv-drop", text: t("dropHere") });
     drop.setAttribute("data-ayaori", "server_thumb_drop");
     if (!ops.thumbnail) {
@@ -940,20 +1017,55 @@ function renderThumbnailField(doc, t, holder, node, ops, mark) {
     drop.addEventListener("drop", async e => {
         e.preventDefault();
         drop.classList.remove("ayaori-over");
-        if (!ops.thumbnail) return;
+        if (!ops.thumbnail || state.savingCount > 0) return;
         const file = e.dataTransfer?.files?.[0];
         if (!file) return;
-        // 覚えた画像は、操作した読込中のpromptの分を捨てる（名前欄は別名保存の行き先）
+        // 名前欄が読込中と違う時（別名保存の前）は送らずに預け、保存の後に保存した名前で送る。
+        // すぐ送ると読込中のpromptのthumbnailが確認なしで置き換わっていた
         const name = loadedName(node);
+        if (String(value(node, "prompt_name")).trim() !== name) {
+            // 付く先はプレビューの下に名前で出す。status 欄には出さない（同じ内容が2つ並んだため）
+            holdThumbnail(node, file);
+            serverWindow.redraw();
+            return;
+        }
+        // 覚えた画像は、操作した読込中のpromptの分を捨てる
+        dropHeldThumbnail();
         await actions.uploadThumbnail(node, file, deps(t));
         state.thumbCache.delete(name);
         serverWindow.redraw();
     });
+    const held = heldThumbnailFor(node);
     const current = value(node, "sample_image");
     const preview = el(doc, "img", { className: "ayaori-sv-thumb" });
-    if (current) preview.src = `${thumbUrl(current)}&t=${Date.now()}`;
+    if (held) {
+        if (held.url) preview.src = held.url;
+    } else if (current) {
+        preview.src = `${thumbUrl(current)}&t=${Date.now()}`;
+    }
+    // 預けた画像が保存した時に付く先。名前欄の今の名前で、名前欄が変わるたびに追従する
+    let target = null;
+    state.followHeldName = null;
+    if (held) {
+        target = el(doc, "div", { className: "ayaori-sv-held" });
+        target.setAttribute("data-ayaori", "server_thumb_target");
+        const follow = () => {
+            // 名前は関数で渡す（文字列で渡すと、名前の中の "$&" 等を置換の記号として読む）
+            const name = String(value(node, "prompt_name")).trim();
+            target.textContent = t("thumbHeld").replace("{name}", () => name);
+        };
+        follow();
+        state.followHeldName = follow;
+        syncs.push(follow);
+    }
     const delThumb = guarded(mark(el(doc, "button", { text: t("deleteThumbnail") }), "server_thumb_delete"),
                              ops.thumbnail, t, async () => {
+        // 預けた画像がある時は、その取消しだけ（まだ何も送っていないので、確認も通信もしない）
+        if (heldThumbnailFor(node)) {
+            dropHeldThumbnail();
+            serverWindow.redraw();
+            return;
+        }
         const name = loadedName(node);
         await actions.deleteThumbnail(node, deps(t));
         state.thumbCache.delete(name);
@@ -964,7 +1076,8 @@ function renderThumbnailField(doc, t, holder, node, ops, mark) {
     holder.appendChild(el(doc, "div", { className: "ayaori-sv-field", children: [
         el(doc, "label", { text: t("thumbnail") }),
         el(doc, "div", { className: "ayaori-sv-thumbbox", children: [preview, drop,
-            el(doc, "div", { children: [delThumb, el(doc, "br"), openFolder] })] })]}));
+            el(doc, "div", { children: [delThumb, el(doc, "br"), openFolder] })] }),
+        ...(target ? [target] : [])]}));
 }
 
 function render(body, { doc, t, target }) {
@@ -978,6 +1091,7 @@ function render(body, { doc, t, target }) {
     if (state.targetNode !== target) {
         state.targetNode = target || null;
         state.windowTicket++;
+        dropHeldThumbnail();   // 預けた画像は、ドロップした対象のノードの窓の中だけのもの
     }
     if (!target) {
         body.appendChild(el(doc, "p", { text: t("noNode") }));
@@ -1049,6 +1163,8 @@ function releaseServerWindow() {
     state.observer?.disconnect();
     state.observer = null;
     state.preview = null;
+    dropHeldThumbnail();
+    state.followHeldName = null;
     hideHover();
     state.hoverCache.clear();
     state.selected = null;

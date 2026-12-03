@@ -26,6 +26,7 @@ const TEXT = {
         promptDeleted: "Prompt deleted",
         thumbnailDeleted: "Thumbnail deleted",
         thumbnailUploaded: "Thumbnail uploaded",
+        thumbnailAfterSaveFailed: "Saved. The image could not be made a thumbnail ({code}).",
         folderOpened: "Opened image folder",
         familyUnreadable: "Error: model_family_unreadable (connect ayaori_profile_config directly from Ayaori Profile Selector)",
         delimiterUnreadable: "Error: delimiter_unreadable (connect ayaori_profile_config directly from Ayaori Profile Selector)",
@@ -41,6 +42,7 @@ const TEXT = {
         promptDeleted: "promptを削除しました",
         thumbnailDeleted: "サムネイルを削除しました",
         thumbnailUploaded: "サムネイルを追加しました",
+        thumbnailAfterSaveFailed: "保存しました。画像はサムネイルにできませんでした（{code}）",
         folderOpened: "画像のフォルダを開きました",
         familyUnreadable: "エラー: model familyを読めません。ayaori_profile_config をAyaori Profile Selectorから直接つないでください (model_family_unreadable)",
         delimiterUnreadable: "エラー: promptの区切りを読めません。ayaori_profile_config をAyaori Profile Selectorから直接つないでください (delimiter_unreadable)",
@@ -56,6 +58,7 @@ const TEXT = {
         promptDeleted: "已删除prompt",
         thumbnailDeleted: "已删除缩略图",
         thumbnailUploaded: "已添加缩略图",
+        thumbnailAfterSaveFailed: "已保存。无法将图片设为缩略图（{code}）。",
         folderOpened: "已打开图片文件夹",
         familyUnreadable: "错误：无法读取model family。请将 ayaori_profile_config 直接从 Ayaori Profile Selector 连接 (model_family_unreadable)",
         delimiterUnreadable: "错误：无法读取prompt分隔符。请将 ayaori_profile_config 直接从 Ayaori Profile Selector 连接 (delimiter_unreadable)",
@@ -71,6 +74,7 @@ const TEXT = {
         promptDeleted: "已刪除prompt",
         thumbnailDeleted: "已刪除縮圖",
         thumbnailUploaded: "已新增縮圖",
+        thumbnailAfterSaveFailed: "已儲存。無法將圖片設為縮圖（{code}）。",
         folderOpened: "已開啟圖片資料夾",
         familyUnreadable: "錯誤：無法讀取model family。請將 ayaori_profile_config 直接從 Ayaori Profile Selector 連接 (model_family_unreadable)",
         delimiterUnreadable: "錯誤：無法讀取prompt分隔符號。請將 ayaori_profile_config 直接從 Ayaori Profile Selector 連接 (delimiter_unreadable)",
@@ -370,7 +374,9 @@ export async function deleteThumbnail(node, deps) {
 }
 
 // thumbnailの追加。ブラウザが送るのは画像の中身で、元のfileには触れない。対象は読込中のprompt
-export async function uploadThumbnail(node, file, deps) {
+// afterSave: 保存の成功の後に、別名保存の前に受け取った画像を付ける時（読込中は保存した名前になっている）。
+// 失敗しても保存は済んでいるので、それが分かる文にする。成功の時は保存の結果の status を残す
+export async function uploadThumbnail(node, file, deps, { afterSave = false } = {}) {
     const name = loadedPromptName(node);
     if (!name) {
         setStatus(node, nodeText(TEXT, "missingPromptName"));
@@ -388,12 +394,14 @@ export async function uploadThumbnail(node, file, deps) {
         console.warn("[Ayaori] thumbnail upload failed", error);
     }
     if (!data || data.status !== "success") {
-        setStatus(node, errorText(data, "detail"));
+        setStatus(node, afterSave
+            ? nodeText(TEXT, "thumbnailAfterSaveFailed", { code: (data && (data.error_kind || data.error)) || "request_failed" })
+            : errorText(data, "detail"));
         touched(node, deps);
         return false;
     }
     setValue(node, "sample_image", data.filename || "");
-    setStatus(node, nodeText(TEXT, "thumbnailUploaded"));
+    if (!afterSave) setStatus(node, nodeText(TEXT, "thumbnailUploaded"));
     touched(node, deps);
     return true;
 }

@@ -1225,7 +1225,10 @@ async def view_prompt_thumbnail(request):
     except PathValidationError:
         return web.Response(status=400)
     if os.path.exists(thumb_path):
-        return web.FileResponse(thumb_path)
+        # A thumbnail replaced under the same file name keeps the same URL, so
+        # the browser must check before reusing its copy; an unchanged file
+        # still answers 304 from the Last-Modified/ETag the response carries.
+        return web.FileResponse(thumb_path, headers={"Cache-Control": "no-cache"})
     return web.Response(status=404)
 
 
