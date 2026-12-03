@@ -146,6 +146,12 @@ function buildThumbnail(node, doc) {
     container.appendChild(empty);
 
     let shown = null;
+    // 読めなかった画像（ファイルが無い等）は、ブラウザの壊れた画像の印でなく「No thumbnail」にする。
+    // 同じ名前のままでは読み直さない（update は名前が変わった時だけ src を付ける）
+    image.addEventListener("error", () => {
+        image.style.display = "none";
+        empty.style.display = "block";
+    });
     const update = () => {
         const name = widget(node, "sample_image")?.value || "";
         if (name === shown) return;

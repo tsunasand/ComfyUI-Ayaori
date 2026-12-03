@@ -1212,7 +1212,7 @@
         "randomize",
         "[section]:\n[character_1]:\n<character_1:the character>, silver hair, short hair, red eyes\n[/]\n[costume_1]:\nblack hoodie, denim shorts\n[/]\n[gestures]:\nstanding, smile, looking at viewer\n[/]\n[background]:\noutdoors, city street, cherry blossoms\n[/]\n[composition]:\n1girl, solo, cowboy shot\n[/]\n[/]",
         "",
-        ""
+        "A sample that uses several sections. Ayaori List can replace character_1 and costume_1, and Ayaori Prompt Extractor can take out each section."
       ],
       "widgets_values_named": {
         "model_family": "illustrious",
@@ -1229,7 +1229,7 @@
         "control_after_generate": "randomize",
         "prompt_text": "[section]:\n[character_1]:\n<character_1:the character>, silver hair, short hair, red eyes\n[/]\n[costume_1]:\nblack hoodie, denim shorts\n[/]\n[gestures]:\nstanding, smile, looking at viewer\n[/]\n[background]:\noutdoors, city street, cherry blossoms\n[/]\n[composition]:\n1girl, solo, cowboy shot\n[/]\n[/]",
         "negative_prompt": "",
-        "memo": ""
+        "memo": "A sample that uses several sections. Ayaori List can replace character_1 and costume_1, and Ayaori Prompt Extractor can take out each section."
       },
       "color": "#3D3D3D",
       "bgcolor": "#292929"

@@ -674,6 +674,24 @@ def _store_for_request(request):
     return PromptStore(get_user_root(resolve_http_user(request)))
 
 
+def _place_samples_before_reading(store):
+    """Place the bundled sample prompts before a route reads the prompts folder.
+
+    The sample workflow asks for its prompt's thumbnail, and may check whether
+    its prompt is saved, before the user ever opens the prompt list. Placing
+    the samples only on the listing left those first requests without the
+    files: a broken thumbnail, and an "unsaved" question about a prompt nobody
+    had edited. Nothing is placed when the prompts folder exists, even empty.
+
+    A failure is printed and the route answers as if the samples were not
+    there; the listing is the route that reports it to the user.
+    """
+    try:
+        defaults.place_prompt_samples(store.prompts_root)
+    except defaults.DefaultsError as exc:
+        print(f"[Ayaori] Could not place the sample prompts: {exc}", flush=True)
+
+
 def _request_language(request):
     """Language of the requesting user's error messages.
     Never raises: a user that cannot be resolved gets English."""
@@ -902,6 +920,7 @@ async def load_prompt(request):
         store = _store_for_request(request)
     except UserScopeError as exc:
         return _scope_error_response(exc)
+    _place_samples_before_reading(store)
 
     query = request.rel_url.query
     try:
@@ -944,6 +963,7 @@ async def prompt_saved_state(request):
         store = _store_for_request(request)
     except UserScopeError as exc:
         return _scope_error_response(exc)
+    _place_samples_before_reading(store)
     try:
         data = await request.json()
     except Exception:
@@ -1132,6 +1152,7 @@ async def prompt_thumbnail(request):
         store = _store_for_request(request)
     except UserScopeError as exc:
         return _scope_error_response(exc)
+    _place_samples_before_reading(store)
     try:
         name = server_paths.validate_prompt_name(request.rel_url.query.get("prompt_name", ""))
     except PathValidationError as exc:
@@ -1216,6 +1237,7 @@ async def view_prompt_thumbnail(request):
         store = _store_for_request(request)
     except UserScopeError:
         return web.Response(status=403)
+    _place_samples_before_reading(store)
 
     filename = request.rel_url.query.get("filename", "")
     if not filename:
