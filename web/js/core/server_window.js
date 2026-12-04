@@ -493,12 +493,23 @@ function renderTree(doc, t, holder, server) {
     const walk = (node, depth) => {
         for (const child of node.children) {
             const open = state.expanded.has(child.path);
-            const marker = child.children.length ? (open ? "▼ " : "▶ ") : "　";
             const row = el(doc, "div", {
                 className: `ayaori-sv-tree-row${child.path === selectedPath ? " ayaori-selected" : ""}`,
-                text: `${marker}${child.name} (${child.prompts.length})`,
             });
-            row.style.paddingLeft = `${4 + depth * 14}px`;
+            row.setAttribute("data-ayaori", "server_tree_folder");
+            // 開閉の印は幅の決まった枠に入れる。▼・▶ と空白は font で幅が違い、
+            // 印を名前の前に続けて書くと、印の有無や種類で名前の位置がそろわなかったため
+            const marker = el(doc, "span", { text: child.children.length ? (open ? "▼" : "▶") : "" });
+            marker.setAttribute("data-ayaori", "server_tree_marker");
+            marker.style.display = "inline-block";
+            marker.style.width = "1.2em";
+            marker.style.textAlign = "center";
+            const label = el(doc, "span", { text: `${child.name} (${child.prompts.length})` });
+            label.setAttribute("data-ayaori", "server_tree_name");
+            row.appendChild(marker);
+            row.appendChild(label);
+            // 一段ごとの字下げは、段の違いが一目で分かる幅にする（14px では読み取りにくかった）
+            row.style.paddingLeft = `${4 + depth * 20}px`;
             row.addEventListener("click", () => {
                 if (child.children.length) {
                     if (open && child.path === selectedPath) state.expanded.delete(child.path);
