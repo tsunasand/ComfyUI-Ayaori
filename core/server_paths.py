@@ -89,6 +89,12 @@ def validate_folder_layer(value, layer_index):
         raise PathValidationError("invalid_folder_layer", value)
     if _has_common_name_defect(value):
         raise PathValidationError("invalid_folder_layer", value)
+    # The top-level `image` is the shared thumbnail folder. Listings and the
+    # prompt scan skip it, so a prompt saved there would be stored but never
+    # listed nor caught by the duplicate-name check. Windows and macOS match
+    # it regardless of case, so every spelling is refused.
+    if layer_index == 1 and value.lower() == THUMBNAIL_DIR_NAME:
+        raise PathValidationError("invalid_folder_layer", value)
     return value
 
 

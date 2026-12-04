@@ -47,6 +47,9 @@ const DICTIONARY = {
         openFolder: "Open image folder", changedElsewhere: "Changed elsewhere while you were editing.",
         loading: "Loading…", status: "Status",
         invalid_folder_name: "Invalid folder name.", folder_depth_exceeded: "Folders can be at most 3 levels deep.",
+        folderCreateFailed: "Could not create the folder.",
+        folderCaseConflict: '"{name}" already exists. Names that differ only in upper/lower case cannot be used.',
+        imageFolderReserved: '"image" is where thumbnails are kept, so it cannot be a top-level folder.',
         needLoaded: "Select the loaded prompt to use this.", loadedBadge: "Loaded", hoverError: "Could not read this prompt ({code})",
         deleteQuestion: 'Delete the prompt "{path}"?',
         choiceQuestion: 'The current prompt is not saved. Save it before opening "{name}"?',
@@ -68,6 +71,9 @@ const DICTIONARY = {
         openFolder: "画像フォルダを開く", changedElsewhere: "編集中に別の経路で変更されました。",
         loading: "読み込み中…", status: "状態",
         invalid_folder_name: "フォルダ名が正しくありません。", folder_depth_exceeded: "フォルダは3階層までです。",
+        folderCreateFailed: "フォルダを作成できませんでした。",
+        folderCaseConflict: "「{name}」が既にあります。大文字・小文字だけ違う名前は使えません。",
+        imageFolderReserved: "image はサムネイルの置き場所なので、一番上のフォルダには使えません。",
         needLoaded: "読み込んだpromptを選ぶと操作できます", loadedBadge: "読込中", hoverError: "読み込めませんでした（{code}）",
         deleteQuestion: "prompt『{path}』を削除しますか？",
         choiceQuestion: "今のpromptは保存されていません。『{name}』を開く前に保存しますか？",
@@ -89,6 +95,9 @@ const DICTIONARY = {
         openFolder: "打开图片文件夹", changedElsewhere: "编辑期间已在其他地方被修改。",
         loading: "加载中…", status: "状态",
         invalid_folder_name: "文件夹名称无效。", folder_depth_exceeded: "文件夹最多3层。",
+        folderCreateFailed: "无法创建文件夹。",
+        folderCaseConflict: "“{name}”已存在。不能使用仅大小写不同的名称。",
+        imageFolderReserved: "image 是存放缩略图的位置，不能用作最上层文件夹。",
         needLoaded: "选择已加载的prompt后即可操作", loadedBadge: "已加载", hoverError: "无法读取（{code}）",
         deleteQuestion: "删除prompt『{path}』？",
         choiceQuestion: "当前prompt尚未保存。打开『{name}』之前要保存吗？",
@@ -110,6 +119,9 @@ const DICTIONARY = {
         openFolder: "開啟圖片資料夾", changedElsewhere: "編輯期間已在其他地方被修改。",
         loading: "載入中…", status: "狀態",
         invalid_folder_name: "資料夾名稱無效。", folder_depth_exceeded: "資料夾最多3層。",
+        folderCreateFailed: "無法建立資料夾。",
+        folderCaseConflict: "「{name}」已存在。不能使用僅大小寫不同的名稱。",
+        imageFolderReserved: "image 是存放縮圖的位置，不能用作最上層資料夾。",
         needLoaded: "選擇已載入的prompt後即可操作", loadedBadge: "已載入", hoverError: "無法讀取（{code}）",
         deleteQuestion: "刪除prompt『{path}』？",
         choiceQuestion: "目前的prompt尚未儲存。開啟『{name}』之前要儲存嗎？",
@@ -170,7 +182,7 @@ let serverWindow = null;
 // selected: 選んだタイルの "folder/name"。null は「読込中を選んでいる」（読込中が無ければ選択なし）
 const state = {
     folders: [], prompts: {}, listLoaded: false,
-    targetId: null, query: "", preview: null, extraFolders: new Set(),
+    targetId: null, query: "", preview: null,
     expanded: new Set(), thumbCache: new Map(), syncTimer: null, observer: null,
     selected: null, hoverCache: new Map(), hoverTimer: null, hoverEl: null, choosing: false, pendingChoice: null,
     // 浮き枠とタイルのクリックの世代。消す・描き直す・閉じる時に進め、待っていた古い答えを捨てる
@@ -191,6 +203,8 @@ const state = {
     // 真偽でなく数で持つ: 保存を続けて押すと返事を待つ保存が重なり、先に返った方が待ちを解くと、
     // もう一方がまだ待っている間にドロップを受け付けてしまうため
     savingCount: 0,
+    // 「新しいフォルダ」の返事を待っている間。描き直しで替わったボタンとエラーの欄を、返事の後に戻すため持つ
+    creatingFolder: false, newFolderButton: null, folderErrorEl: null,
 };
 
 function dropHeldThumbnail() {
@@ -334,6 +348,15 @@ async function refreshList() {
     serverWindow?.redraw();
 }
 
+// 「新しいフォルダ」が断られた時の文。名前の誤りは今の名前の文、大文字・小文字だけ違う既存のfolderは
+// その名前を入れた文、それ以外（作れない、通信の失敗）は作れなかった文
+function folderCreateErrorText(t, data) {
+    const kind = data && data.error_kind;
+    if (kind === "invalid_folder_layer" || kind === "path_outside_prompts_root") return t("invalid_folder_name");
+    if (kind === "folder_name_case_conflict") return t("folderCaseConflict").replace("{name}", () => String(data.existing || ""));
+    return t("folderCreateFailed");
+}
+
 function expandTo(path) {
     const parts = String(path || "").split("/").filter(Boolean);
     for (let i = 1; i <= parts.length; i++) state.expanded.add(parts.slice(0, i).join("/"));
@@ -452,7 +475,7 @@ function showHover(doc, t, host, tile, item) {
 // 木で選んだfolderは、対象ノードのfolder layer（保存先、Randomの範囲）へすぐ書き込む。
 // 選択（state.selected）は変えない（読み込んだpromptを別のfolderへ移す操作のため）
 function renderTree(doc, t, holder, server) {
-    const tree = buildFolderTree([...state.folders, ...state.extraFolders], state.prompts);
+    const tree = buildFolderTree(state.folders, state.prompts);
     const selectedPath = state.atRoot ? null : loadedFolder(server);
     // 一番上（実在しないfolder）。選ぶと「新しいフォルダ」を第一階層に作れる。ここへは保存できない。
     // folder layer は空を default と読むため、選んだことは欄へ書かない（state.atRoot）
@@ -797,7 +820,15 @@ function renderEditor(doc, t, holder, node, syncs) {
     });
     const folderError = el(doc, "span", { className: "ayaori-window-error", text: "" });
     const newFolder = el(doc, "button", { text: t("newFolder") });
-    newFolder.addEventListener("click", () => {
+    // 押した時にディスクへ作る（画面の中だけに足すと、何も保存しないままF5すると消えるため）。
+    // 木は作れた後に読み直した一覧から作る。断られた時は木にも保存先にも足さない
+    // 返事を待つ間は押せない。window.prompt が止めるのは名前の入力中だけで、続けて作ると遅れた返事が
+    // 後に作ったfolderの選択を巻き戻すため、作る処理は一度に1つだけにする
+    newFolder.disabled = state.creatingFolder;
+    state.newFolderButton = newFolder;
+    state.folderErrorEl = folderError;
+    newFolder.addEventListener("click", async () => {
+        if (state.creatingFolder) return;
         const name = window.prompt(t("newFolderName"), "");
         if (name === null) return;
         const result = childFolderPath(state.atRoot ? "" : target, name);
@@ -805,11 +836,30 @@ function renderEditor(doc, t, holder, node, syncs) {
             folderError.textContent = t(result.error);   // rootへ作り直さない
             return;
         }
-        state.atRoot = false;
-        state.extraFolders.add(result.path);
-        actions.selectFolder(node, result.path, deps());
-        expandTo(result.path);
-        serverWindow.redraw();
+        // 待つ間に使う人が別のfolderを選ぶ・.. を押す・対象を替えたら、返事が成功でも保存先を書き換えない
+        const sentFrom = { atRoot: state.atRoot, folder: loadedFolder(node), targetId: state.targetId };
+        state.creatingFolder = true;
+        newFolder.disabled = true;
+        let data = null;
+        try {
+            data = await actions.createFolder(result.path, deps());
+        } finally {
+            state.creatingFolder = false;
+            // 待つ間に描き直されていれば、ボタンとエラーの欄は新しい物に替わっている
+            if (state.newFolderButton) state.newFolderButton.disabled = false;
+        }
+        if (!data || data.status !== "success") {
+            if (state.folderErrorEl) state.folderErrorEl.textContent = folderCreateErrorText(t, data);
+            return;
+        }
+        const unchanged = state.atRoot === sentFrom.atRoot && loadedFolder(node) === sentFrom.folder
+            && state.targetId === sentFrom.targetId;
+        if (unchanged) {
+            state.atRoot = false;
+            actions.selectFolder(node, result.path, deps());
+            expandTo(result.path);
+        }
+        await refreshList();
     });
     holder.appendChild(el(doc, "div", { className: "ayaori-sv-row", children: [
         el(doc, "span", { text: `${t("saveTo")}: ${state.atRoot ? "../" : `${target}/`}` }), newFolder, folderError]}));
@@ -1165,6 +1215,9 @@ function releaseServerWindow() {
     state.preview = null;
     dropHeldThumbnail();
     state.followHeldName = null;
+    // 閉じた窓のボタンとエラーの欄は持たない（待っている返事は、開き直した窓の物を戻す）
+    state.newFolderButton = null;
+    state.folderErrorEl = null;
     hideHover();
     state.hoverCache.clear();
     state.selected = null;

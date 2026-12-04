@@ -128,12 +128,14 @@ export const MAX_FOLDER_DEPTH = 3;
 
 // 選んでいるfolderの下に新しいfolderを作るときのpath。3階層を超える場合と、名前に
 // pathの区切りを含む場合はerrorにする（rootへ作り直したりしない）。名前のそれ以外の
-// 検査（Windowsの禁止文字等）はSave時にserverが行う
+// 検査（Windowsの禁止文字等）は、folderを作る時にserverが行う
 export function childFolderPath(parentPath, name) {
     const child = String(name || "").trim();
     if (!child) return { error: "invalid_folder_name" };
     if (/[\\/]/.test(child) || child === "." || child === "..") return { error: "invalid_folder_name" };
     const parts = String(parentPath || "").split("/").filter(Boolean);
+    // 一番上の image はthumbnailの置き場所で、serverも断る。送る前に理由の文を出すため、ここでも断る
+    if (!parts.length && child.toLowerCase() === "image") return { error: "imageFolderReserved" };
     if (parts.length >= MAX_FOLDER_DEPTH) return { error: "folder_depth_exceeded" };
     return { path: [...parts, child].join("/") };
 }

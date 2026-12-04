@@ -406,6 +406,17 @@ export async function uploadThumbnail(node, file, deps, { afterSave = false } = 
     return true;
 }
 
+// 「新しいフォルダ」。ディスクに空のfolderを作る（作らないとF5で消えるため）。返すのはserverの応答
+// （通信に失敗した時は null）。widget は変えない（選ぶのは作れた後にウインドウが行う）
+export async function createFolder(folderPath, deps) {
+    try {
+        return await post(deps, "/ayaori/create_prompt_folder", folderPathToLayers(folderPath));
+    } catch (error) {
+        console.warn("[Ayaori] Server folder creation failed", error);
+        return null;
+    }
+}
+
 export async function openImageFolder(node, deps) {
     let data = null;
     try {

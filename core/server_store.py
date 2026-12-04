@@ -588,6 +588,34 @@ class PromptStore:
                 failed.append(os.path.basename(path))
         return {"removed": removed, "failed": failed}
 
+    # ── folder creation from the window ──────────────────────────────────
+
+    def create_folder(self, layers):
+        """Create the (possibly empty) folder for `layers` so it survives a
+        reload. An existing folder with the exact same spelling is accepted as
+        is.
+
+        A sibling whose name differs only in letter case is refused with its
+        name as the detail. Windows and macOS would treat it as the same
+        folder while the window keeps the typed spelling, and on a
+        case-sensitive system it would become a second folder that collides
+        when the prompts folder is synced to Windows or macOS. The comparison
+        is done here instead of by the filesystem so the result is the same on
+        every system. Only siblings are compared: the same name under another
+        parent is a different place everywhere.
+        """
+        target = server_paths.resolve_prompt_dir(self.user_root, layers)
+        parent = self.prompts_root
+        for layer in layers:
+            if os.path.isdir(parent):
+                siblings = [n for n in os.listdir(parent) if os.path.isdir(os.path.join(parent, n))]
+                if layer not in siblings:
+                    for name in sorted(siblings):
+                        if name.lower() == layer.lower():
+                            raise StoreError("folder_name_case_conflict", name)
+            parent = os.path.join(parent, layer)
+        os.makedirs(target, exist_ok=True)
+
     # ── folder listing for the UI ────────────────────────────────────────
 
     def list_folders_and_prompts(self):

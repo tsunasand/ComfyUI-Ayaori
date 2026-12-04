@@ -1113,6 +1113,46 @@ async def delete_prompt(request):
     })
 
 
+@PromptServer.instance.routes.post("/ayaori/create_prompt_folder")
+async def create_prompt_folder(request):
+    """Create an empty prompt folder from the window's New folder button, so it
+    is still there after a reload even before anything is saved into it.
+
+    The layers pass the same validation as a Save, except that an empty first
+    layer is refused instead of meaning `default`: creating a folder with no
+    name is a mistake, not a request for the default folder. Sample prompts
+    are not placed here; like every other writing route, this one only writes
+    what was asked for.
+    """
+    try:
+        store = _store_for_request(request)
+    except UserScopeError as exc:
+        return _scope_error_response(exc)
+
+    try:
+        data = await request.json()
+    except Exception:
+        data = None
+    if not isinstance(data, dict):
+        data = {}
+    layer_1 = data.get("folder_layer_1", "")
+    if not layer_1:
+        return _rejection_response("invalid_folder_layer", layer_1)
+    try:
+        layers = server_paths.validate_folder_layers(
+            layer_1, data.get("folder_layer_2", ""), data.get("folder_layer_3", ""))
+        store.create_folder(layers)
+    except PathValidationError as exc:
+        return _rejection_response(exc.kind, exc.value)
+    except StoreError as exc:
+        # Only the existing folder's name is returned, never a path
+        return web.json_response({"status": "error", "error_kind": exc.kind, "existing": exc.detail}, status=400)
+    except OSError:
+        # The OS message carries the absolute path, so it stays out of the response
+        return _rejection_response("folder_create_failed", status=500)
+    return web.json_response({"status": "success"})
+
+
 @PromptServer.instance.routes.post("/ayaori/delete_prompt_thumbnail")
 async def delete_prompt_thumbnail(request):
     """promptを残したまま、同じbasenameのthumbnailだけを削除する。
