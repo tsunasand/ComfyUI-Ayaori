@@ -364,16 +364,26 @@ function expandTo(path) {
 
 // ── thumbnail（見えている分だけ読み込む） ───────────────────────────────────
 
+// 覚えるのは file 名と版（server が返す file の更新時刻）。無ければ null
 async function thumbnailFor(name) {
     if (state.thumbCache.has(name)) return state.thumbCache.get(name);
+    const ticket = state.windowTicket;
     const data = await fetchJson(`/ayaori/prompt_thumbnail?prompt_name=${encodeURIComponent(name)}`);
     const filename = data && data.status === "success" ? data.filename || null : null;
-    state.thumbCache.set(name, filename);
-    return filename;
+    const entry = filename ? { filename, version: data.version } : null;
+    // 窓を閉じた後に返った答えは覚えない（閉じる時に覚えを捨てた後で、開き直した窓へ古い版が入るため）
+    if (ticket === state.windowTicket) state.thumbCache.set(name, entry);
+    return entry;
 }
 
 function thumbUrl(filename) {
     return `/ayaori/view_prompt_thumbnail?filename=${encodeURIComponent(filename)}`;
+}
+
+// 一覧のタイルの URL には版を付ける。同じ file 名で置き換えると URL が変わらず、
+// ブラウザが同じページの中で読んだ画像を no-cache を見ずに使い回し、登録し直しても古いままだったため
+function tileThumbUrl(entry) {
+    return `${thumbUrl(entry.filename)}&v=${encodeURIComponent(entry.version)}`;
 }
 
 function observeThumbnails(container) {
@@ -384,8 +394,8 @@ function observeThumbnails(container) {
             if (!entry.isIntersecting) continue;
             const image = entry.target;
             state.observer.unobserve(image);
-            thumbnailFor(image.dataset.prompt).then(filename => {
-                if (filename) image.src = thumbUrl(filename);
+            thumbnailFor(image.dataset.prompt).then(entry => {
+                if (entry) image.src = tileThumbUrl(entry);
             });
         }
     }, { root: container, rootMargin: "64px" });
@@ -1231,6 +1241,8 @@ function releaseServerWindow() {
     state.folderErrorEl = null;
     hideHover();
     state.hoverCache.clear();
+    // 別のタブで置き換えたサムネイルを、開き直した窓が古い版の URL のまま出さないよう、版を問い合わせ直す
+    state.thumbCache.clear();
     state.selected = null;
     // family の選択欄の読み直しは node と欄を抱えるので、閉じたら持たない
     state.refillFamily = null;

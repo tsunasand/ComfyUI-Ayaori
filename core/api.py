@@ -1197,7 +1197,23 @@ async def prompt_thumbnail(request):
         name = server_paths.validate_prompt_name(request.rel_url.query.get("prompt_name", ""))
     except PathValidationError as exc:
         return _rejection_response(exc.kind, exc.value)
-    return web.json_response({"status": "success", "filename": store.find_thumbnail(name)})
+    filename = store.find_thumbnail(name)
+    # The version is the file's modification time. The prompt list puts it in
+    # the thumbnail URL: a thumbnail replaced under the same file name would
+    # otherwise keep the same URL, and the browser reuses an image it already
+    # loaded on the page without asking the server, whatever the cache header.
+    version = None
+    if filename:
+        # Same boundary as view_prompt_thumbnail: a link leading out of the
+        # thumbnail folder gets no version, so the modification time of a file
+        # outside it is never returned.
+        try:
+            thumb_path = server_paths.resolve_within_root(store.thumbnails_root, filename)
+        except PathValidationError:
+            thumb_path = None
+        if thumb_path:
+            version = str(os.stat(thumb_path).st_mtime_ns)
+    return web.json_response({"status": "success", "filename": filename, "version": version})
 
 @PromptServer.instance.routes.post("/ayaori/save_prompt_image")
 async def save_prompt_image(request):
