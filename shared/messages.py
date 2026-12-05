@@ -209,24 +209,73 @@ MESSAGES["selector_sampling_detected_invalid"] = {
     "zh-TW": "Ayaori Profile Selector: 無法讀取載入時判定的模型取樣設定。請在視窗中重新載入模型。",
 }
 
-# A LoRA name that lora_text cannot carry: an absolute path outside every LoRA
-# folder, or a name containing ":", "<", ">" or a line break. {name} is the
-# name as the LoRA stack holds it. The run stops even when lora_text is not
-# connected, because a cached empty result would otherwise reach a loader
-# connected later; the sentence says so to explain a stop in a lora_stack-only
-# workflow.
-MESSAGES["control_center_lora_text_unwritable"] = {
-    "code": "lora_text_unwritable",
+# The lora_stack of an Ayaori List Extractor is upstream of trigger_words_in,
+# usually through an external LoRA stacker and a trigger word toggle. The
+# stacker adds the trigger words of those LoRAs and the toggle passes them all
+# unfiltered, so every word would enter the prompt. {node} is the id of the
+# List Extractor.
+MESSAGES["control_center_list_lora_into_trigger_words"] = {
+    "code": "list_lora_into_trigger_words",
     "node": "Ayaori Control Center",
-    "en": "Ayaori Control Center: The LoRA \"{name}\" cannot be written as <lora:...> text for lora_text. Move the "
-          "file into a ComfyUI LoRA folder, or remove \":\", \"<\" and \">\" from the file name. (This check runs even "
-          "when lora_text is not connected.)",
-    "ja": "Ayaori Control Center: LoRA「{name}」を lora_text の <lora:…> の文字にできません。fileをComfyUIのLoRAフォルダへ"
-          "移すか、file名から「:」「<」「>」を外してください。（lora_text をつないでいなくても、この確認で止まります）",
-    "zh-CN": "Ayaori Control Center: 无法将 LoRA“{name}”写成 lora_text 的 <lora:…> 文本。请将文件移到 ComfyUI 的 LoRA "
-             "文件夹中，或从文件名中删除“:”“<”“>”。（即使未连接 lora_text，此检查也会停止运行）",
-    "zh-TW": "Ayaori Control Center: 無法將 LoRA「{name}」寫成 lora_text 的 <lora:…> 文字。請將檔案移到 ComfyUI 的 LoRA "
-             "資料夾中，或從檔名中刪除「:」「<」「>」。（即使未連接 lora_text，此檢查也會停止執行）",
+    "en": "Ayaori Control Center: The lora_stack of Ayaori List Extractor (#{node}) reaches trigger_words_in through "
+          "other nodes. All trigger words of those LoRAs would enter the prompt. Connect the lora_stack of Ayaori List "
+          "Extractor to Ayaori LoRA Loader instead.",
+    "ja": "Ayaori Control Center: Ayaori List Extractor（#{node}）の lora_stack が、他のノードを通って trigger_words_in "
+          "に届いています。そのLoRAのtrigger wordが全部プロンプトに入ってしまいます。Ayaori List Extractor の lora_stack は "
+          "Ayaori LoRA Loader につないでください。",
+    "zh-CN": "Ayaori Control Center: Ayaori List Extractor（#{node}）的 lora_stack 经由其他节点连到了 trigger_words_in。"
+             "这些 LoRA 的 trigger word 会全部进入 prompt。请将 Ayaori List Extractor 的 lora_stack 连接到 Ayaori LoRA "
+             "Loader。",
+    "zh-TW": "Ayaori Control Center: Ayaori List Extractor（#{node}）的 lora_stack 經由其他節點連到了 trigger_words_in。"
+             "這些 LoRA 的 trigger word 會全部進入 prompt。請將 Ayaori List Extractor 的 lora_stack 連接到 Ayaori LoRA "
+             "Loader。",
+}
+
+# Ayaori LoRA Loader の文。{source} is the input the row came from, {row} its
+# number in that input (counted from 1).
+MESSAGES["lora_loader_bad_row"] = {
+    "code": "lora_loader_bad_row",
+    "node": "Ayaori LoRA Loader",
+    "en": "Ayaori LoRA Loader: LoRA {row} in {source} is not a name and two strengths. Check the node connected "
+          "to {source}.",
+    "ja": "Ayaori LoRA Loader: {source} の{row}番目のLoRAが、名前と2つの強さの形になっていません。{source} につないだ"
+          "ノードを確かめてください。",
+    "zh-CN": "Ayaori LoRA Loader: {source} 中的第 {row} 个 LoRA 不是“名称和两个强度”的形式。请检查连接到 {source} 的节点。",
+    "zh-TW": "Ayaori LoRA Loader: {source} 中的第 {row} 個 LoRA 不是「名稱和兩個強度」的形式。請檢查連接到 {source} 的節點。",
+}
+
+MESSAGES["lora_loader_not_found"] = {
+    "code": "lora_loader_not_found",
+    "node": "Ayaori LoRA Loader",
+    "en": "Ayaori LoRA Loader: The LoRA \"{name}\" was not found in the ComfyUI LoRA folders.",
+    "ja": "Ayaori LoRA Loader: LoRA「{name}」がComfyUIのLoRAフォルダに見つかりません。",
+    "zh-CN": "Ayaori LoRA Loader: 在 ComfyUI 的 LoRA 文件夹中找不到 LoRA“{name}”。",
+    "zh-TW": "Ayaori LoRA Loader: 在 ComfyUI 的 LoRA 資料夾中找不到 LoRA「{name}」。",
+}
+
+# An absolute path outside every LoRA folder. The stack comes from the
+# workflow, so a file elsewhere is not read.
+MESSAGES["lora_loader_outside_folder"] = {
+    "code": "lora_loader_outside_folder",
+    "node": "Ayaori LoRA Loader",
+    "en": "Ayaori LoRA Loader: The LoRA \"{name}\" is outside the ComfyUI LoRA folders. Move the file into a LoRA "
+          "folder.",
+    "ja": "Ayaori LoRA Loader: LoRA「{name}」がComfyUIのLoRAフォルダの外にあります。ファイルをLoRAフォルダへ移してください。",
+    "zh-CN": "Ayaori LoRA Loader: LoRA“{name}”位于 ComfyUI 的 LoRA 文件夹之外。请将文件移到 LoRA 文件夹中。",
+    "zh-TW": "Ayaori LoRA Loader: LoRA「{name}」位於 ComfyUI 的 LoRA 資料夾之外。請將檔案移到 LoRA 資料夾中。",
+}
+
+# A LoRA file that cannot be read (broken or not fully downloaded). Only the
+# file name is shown: the reading error itself carries the full path.
+MESSAGES["lora_loader_unreadable"] = {
+    "code": "lora_loader_unreadable",
+    "node": "Ayaori LoRA Loader",
+    "en": "Ayaori LoRA Loader: The LoRA \"{name}\" could not be read. The file may be broken or not fully "
+          "downloaded. Download it again.",
+    "ja": "Ayaori LoRA Loader: LoRA「{name}」を読み込めません。ファイルが壊れているか、ダウンロードが途中で止まっている"
+          "可能性があります。ダウンロードし直してください。",
+    "zh-CN": "Ayaori LoRA Loader: 无法读取 LoRA“{name}”。文件可能已损坏或未下载完整。请重新下载。",
+    "zh-TW": "Ayaori LoRA Loader: 無法讀取 LoRA「{name}」。檔案可能已損壞或未下載完整。請重新下載。",
 }
 
 # Ayaori Universal Loader の文。

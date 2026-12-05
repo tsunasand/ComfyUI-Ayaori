@@ -21,9 +21,9 @@
 import { linkOf, nodeById } from "../shared/graph_links.js";
 
 // ayaori_pipe を受けるAyaoriのノード。先へたどるのは AYAORI_PIPE の出力だけ（今それを持つのは Size Selector だけで、
-// Scale Calc・Image Saver・Settings Receiver は終点）
+// Scale Calc・Image Saver・Settings Receiver・LoRA Loader は終点）
 const PIPE_NODES = new Set([
-    "AyaoriSizeSelector", "AyaoriScaleCalc", "AyaoriImageSaver", "AyaoriSettingsReceiver",
+    "AyaoriSizeSelector", "AyaoriScaleCalc", "AyaoriImageSaver", "AyaoriSettingsReceiver", "AyaoriLoraLoader",
 ]);
 // 型を問わず素通しするAyaoriのノード: 入力の名前 → 対応する出力の名前
 const SWITCH_OUTPUT = {

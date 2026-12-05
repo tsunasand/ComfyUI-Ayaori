@@ -149,14 +149,16 @@ def _present(value):
     return value is not None and str(value) != ""
 
 
-def build_parameters(pipe_data, seed_value, image_size=None):
+def build_parameters(pipe_data, seed_value, image_size=None, lora_stack=None):
     """A1111形式の`parameters`の文。ayaori_pipeが無い（`pipe_data`が空）なら`None`。
 
-    1行目はpositiveの後ろにLoRA（`loras.stack`の並びのまま）を`, `でつなぐ。両方空なら空行。
+    1行目はpositiveの後ろにLoRA（`lora_stack`の並びのまま）を`, `でつなぐ。両方空なら空行。
     2行目は`Negative prompt:`（negativeが空なら書かない）。3行目は値がある項目だけを
     Steps、Sampler、Schedule type、CFG scale、Seed、Size、Modelの順に書く。
     LoRAとmodelはfolderを除いた名前だけを書く（pathを画像に残さない）。
     `Size`は実際の画像の大きさ（`image_size` = `(width, height)`）。無ければ書かない。
+    `lora_stack`はAyaori LoRA Loaderが実際に当てたLoRA。pipeの`loras.stack`は書かない
+    （Loaderへ渡す前の一覧で、Loaderが受けなければ当たっていない。外から足したLoRAも含まない）。
     """
     if not pipe_data:
         return None
@@ -165,10 +167,8 @@ def build_parameters(pipe_data, seed_value, image_size=None):
     positive = prompt.get("positive") or ""
     negative = prompt.get("negative") or ""
 
-    loras = pipe_data.get("loras")
-    stack = loras.get("stack") if isinstance(loras, dict) else None
     lora_tags = []
-    for entry in stack or []:
+    for entry in lora_stack or []:
         if not isinstance(entry, (list, tuple)) or len(entry) < 2:
             continue
         clip = entry[2] if len(entry) > 2 else entry[1]

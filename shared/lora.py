@@ -4,7 +4,6 @@ Server, Ayaori List Extractor, and Ayaori Control Center.
 
 import os
 import re
-from decimal import Decimal
 
 from .text import DEFAULT_DELIMITER
 
@@ -310,74 +309,6 @@ def parse_lora_text(lora_text):
     extraction = extract_loras(lora_text, available_loras=available,
                                mode=LORA_MODE_STACK_ONLY)
     return extraction.stack, [entry.raw_name for entry in extraction.entries]
-
-
-# Characters that cannot appear in a name inside `<lora:name:strength>`: the
-# block ends at ">", strengths are split off at ":", and "<" or a line break
-# would make another tool read a different block.
-_UNWRITABLE_NAME_CHARS = (":", "<", ">", "\r", "\n")
-
-
-def _format_strength(value):
-    """A plain decimal that reads back as the same float: no exponent, no "+",
-    no trailing zeros, no decimal point on whole numbers (`1`, `-2`, `0.35`,
-    `0.00001`). Loaders such as Anima LoRA Tag Loader accept only digits and
-    dots here, so `repr` (which switches to exponent notation for small
-    values) is not used directly."""
-    text = format(Decimal(repr(float(value))), "f")
-    if "." in text:
-        text = text.rstrip("0").rstrip(".")
-    return "0" if text in ("", "-0") else text
-
-
-def _relative_to_roots(name, roots):
-    """An absolute path inside one of `roots` becomes the path relative to
-    that root; anything else is returned unchanged. LoraManager can hand over
-    an absolute path when it finds a file by its own search."""
-    if not os.path.isabs(name):
-        return name
-    target = os.path.normcase(os.path.abspath(name))
-    for root in roots:
-        try:
-            base = os.path.normcase(os.path.abspath(root))
-            if os.path.commonpath([target, base]) == base and target != base:
-                return os.path.relpath(os.path.abspath(name), os.path.abspath(root))
-        except (TypeError, ValueError):
-            # ValueError: a different drive on Windows. The path is then not
-            # inside this root.
-            continue
-    return name
-
-
-def lora_stack_to_text(stack, roots):
-    """Build `<lora:name:strength>` text from a LoRA stack, one block per
-    entry in the same order, joined by single spaces.
-
-    Names use "/" whatever the OS, so the text is the same everywhere; the
-    extension is kept as the stack has it. The clip strength is written only
-    when it differs from the model strength by more than 0.001, the threshold
-    LoraManager's Lora Stacker uses for the same choice.
-
-    Returns `(text, None)`, or `(None, name)` with the first name that cannot
-    be written: still absolute after `roots` are tried, or containing a
-    character the block syntax reserves. Such a name is reported rather than
-    dropped, because a silently missing LoRA is hard to notice in an image."""
-    blocks = []
-    for entry in stack or ():
-        raw_name, model_strength, clip_strength = entry[0], entry[1], entry[2]
-        name = _relative_to_roots(str(raw_name), roots)
-        if os.path.isabs(name) or any(ch in name for ch in _UNWRITABLE_NAME_CHARS):
-            return None, str(raw_name)
-        name = name.replace("\\", "/")
-        if name.startswith("/"):
-            return None, str(raw_name)
-        model_text = _format_strength(model_strength)
-        if abs(float(model_strength) - float(clip_strength)) > 0.001:
-            blocks.append(f"<lora:{name}:{model_text}:{_format_strength(clip_strength)}>")
-        else:
-            blocks.append(f"<lora:{name}:{model_text}>")
-    return " ".join(blocks), None
-
 
 
 # A trigger word may carry a weight, as in "(word:0.80)". TriggerWord Toggle

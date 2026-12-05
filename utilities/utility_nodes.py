@@ -1,4 +1,3 @@
-import os
 import re
 import torch
 import folder_paths
@@ -508,76 +507,6 @@ class AyaoriListExtractor:
             status += "\n" + " | ".join(details)
         
         return {"ui": {"list_extractor_status": [status]}, "result": (cleaned_text, lora_stack)}
-    
-    def _resolve_lora_path(self, lora_name):
-        return resolve_lora_path(lora_name)
-
-def resolve_lora_path(lora_name):
-        """Resolve a bare LoRA name to its relative path within ComfyUI's lora folders.
-        Always returns a relative path (not absolute) for compatibility with LoraManager."""
-        # LoRA files can contain '.' in their name (e.g. "my.char.v2"), so we must
-        # only treat known model extensions as extensions — never split on arbitrary '.'.
-        known_exts = (".safetensors", ".pt", ".ckpt", ".bin")
-
-        def _strip_lora_ext(name):
-            lower = name.lower()
-            for ext in known_exts:
-                if lower.endswith(ext):
-                    return name[: -len(ext)]
-            return name
-
-        try:
-            all_loras = folder_paths.get_filename_list("loras")
-            normalized = lora_name.replace("\\", "/")
-
-            result = None
-            # Try exact match first (handles already-resolved full relative paths)
-            if lora_name in all_loras:
-                result = lora_name
-            elif normalized in all_loras:
-                result = normalized
-
-            if result is None:
-                # Try matching with common extensions (both original and normalized)
-                for ext in [".safetensors", ".pt", ".ckpt", ".bin"]:
-                    candidate = lora_name + ext
-                    if candidate in all_loras:
-                        result = candidate
-                        break
-                    candidate_n = normalized + ext
-                    if candidate_n != candidate and candidate_n in all_loras:
-                        result = candidate_n
-                        break
-
-            if result is None:
-                # Try matching by basename (for loras in subdirectories)
-                bare_name = _strip_lora_ext(os.path.basename(lora_name))
-                for lora_path in all_loras:
-                    lora_basename = _strip_lora_ext(os.path.basename(lora_path))
-                    if lora_basename == bare_name:
-                        result = lora_path
-                        break
-
-            if result is None:
-                # No match found: append default extension unless a known one is already present
-                if _strip_lora_ext(lora_name) == lora_name:
-                    return lora_name + ".safetensors"
-                return lora_name
-
-            # Ensure result is always a relative path, never absolute
-            if os.path.isabs(result):
-                try:
-                    lora_dirs = folder_paths.get_folder_paths("loras")
-                    for lora_dir in lora_dirs:
-                        if result.startswith(lora_dir):
-                            return os.path.relpath(result, lora_dir).replace("\\", "/")
-                except Exception:
-                    pass
-                return os.path.basename(result)
-
-            return result
-        except Exception:
-            return lora_name
 
 class AyaoriWireBreaker:
     """ワイヤー途中に挟んで接続を遮断するスイッチノード。

@@ -362,6 +362,13 @@ def copy_for_update(pipe):
     return out
 
 
+def pipe_id(pipe):
+    """The id of the run that made `pipe`, or None when it has none. Read
+    after `validate`."""
+    management = pipe.get(MANAGEMENT_KEY) if isinstance(pipe, dict) else None
+    return management.get("pipe_id") if isinstance(management, dict) else None
+
+
 def validate(pipe, node):
     """Full check before any field of `pipe` is read. Returns the pipe.
 

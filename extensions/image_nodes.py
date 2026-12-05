@@ -23,6 +23,13 @@ from ..core.resolution import (
 )
 
 
+def _loader_loras(pipe_data, prompt, unique_id):
+    """The LoRAs the Ayaori LoRA Loaders upstream of this Saver applied for this
+    pipe (see `lora_loader.applied_loras`)."""
+    from .lora_loader import applied_loras
+    return applied_loras(pipe_schema.pipe_id(pipe_data) if pipe_data else None, prompt, unique_id)
+
+
 class AyaoriScaleCalc:
     @classmethod
     def INPUT_TYPES(s):
@@ -150,7 +157,8 @@ class AyaoriImageSaver:
                 # 線だけの記録用。`seed`の名前は control_after_generate と Global Seed 等の対象になるため避ける
                 "seed_value": ("INT", {"forceInput": True}),
             },
-            "hidden": {"prompt": "PROMPT", "extra_pnginfo": "EXTRA_PNGINFO"},
+            # unique_id: parameters に書く LoRA を、この Saver の上流の Ayaori LoRA Loader に限るため
+            "hidden": {"prompt": "PROMPT", "extra_pnginfo": "EXTRA_PNGINFO", "unique_id": "UNIQUE_ID"},
         }
 
     # 入力をそのまま出す。出力をつながなくても保存する（OUTPUT_NODE）
@@ -160,7 +168,7 @@ class AyaoriImageSaver:
     OUTPUT_NODE = True
     CATEGORY = "Ayaori/Image"
 
-    def save_images(self, images, filename_format="date/date_model_seed", save_format="png", metadata_mode=metadata_policy.DEFAULT_MODE, ayaori_pipe=None, seed_value=None, prompt=None, extra_pnginfo=None):
+    def save_images(self, images, filename_format="date/date_model_seed", save_format="png", metadata_mode=metadata_policy.DEFAULT_MODE, ayaori_pipe=None, seed_value=None, prompt=None, extra_pnginfo=None, unique_id=None):
         # The Saver is the one explicit exception to the rule that a
         # None AYAORI_PIPE stops a consumer: it keeps saving, and it does not
         # distinguish an unconnected input from a None arriving over a wire.
@@ -251,7 +259,8 @@ class AyaoriImageSaver:
         if effective_mode == metadata_policy.RAW:
             try:
                 # moduleのattributeとして実行時に引く（testが差し替える）
-                parameters = metadata_policy.build_parameters(pipe_data, seed_value, image_size=image_size)
+                parameters = metadata_policy.build_parameters(pipe_data, seed_value, image_size=image_size,
+                                                              lora_stack=_loader_loras(pipe_data, prompt, unique_id))
                 chunks = metadata_policy.build_png_text_chunks(
                     effective_mode, prompt=prompt, extra_pnginfo=extra_pnginfo,
                     parameters=parameters)

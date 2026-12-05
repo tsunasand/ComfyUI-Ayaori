@@ -26,8 +26,8 @@ import { resolveLanguage, translate, LANGUAGE_SETTING_ID } from "../ui/window/i1
 import { managerPromptState } from "./prompt_source.js";
 import { buildPipeMap, pipeMapStatusLines, renderPipeMap, mapHeight, MAP_MIN_ROWS } from "./pipe_map.js";
 import {
-    parseWordStates, serializeWordStates, mergeUpstream, mergeUpstreamKeepingOthers, toggleWord,
-    readSourceText, summarize,
+    parseWordStates, serializeWordStates, toggleWord,
+    summarize,
 } from "./manager_lora_words.js";
 
 // quality_tag_position はノード上に出す。ウインドウは廃止
@@ -256,50 +256,25 @@ function watchValue(widget, onChange) {
 
 // 取込み元: 接続していれば接続元ノード、未接続なら上流の語は無い
 export function loraSource(node) {
-    const index = inputIndex(node, "LoRA_trigger_words");
+    const index = inputIndex(node, "Ayaori_trigger_words");
     if (index >= 0 && node.inputs[index].link != null) {
         const source = typeof node.getInputNode === "function" ? node.getInputNode(index) : null;
-        const link = typeof node.getInputLink === "function" ? node.getInputLink(index) : null;
         return {
             kind: "connected",
-            text: readSourceText(source, link ? link.origin_slot : 0),
             title: source ? (source.title || source.comfyClass || source.type || "") : "",
             id: source ? source.id : null,
         };
     }
-    return { kind: "none", text: "", title: "" };
+    return { kind: "none", title: "" };
 }
 
 export function syncLoraWords(node, graph, canvas) {
-    const w = findWidget(node, "display_lora_words");
-    if (!w) return false;
     const source = loraSource(node);
-    // 取込み元の表示は語の取込みと分ける。語が同じでも、接続の種類・接続元の番号・
-    // タイトルが変われば要約を書き直す（widget へは書かない）
     const label = `${source.kind}:${source.id ?? ""}:${source.title ?? ""}`;
-    const labelChanged = node.ayaoriLoraSourceLabel !== label;
+    if (node.ayaoriLoraSourceLabel === label) return false;
     node.ayaoriLoraSourceLabel = label;
-    const current = String(w.value ?? "");
-    const previous = node.ayaoriLoraUpstreamText;
-    let next = current;
-    if (previous === undefined) {
-        // ノードを置いた直後・読込の直後の最初の確認。表示が空なら失う状態が無いので上流の語を
-        // 書く（線がつながったまま貼り付けたノードにも語が出る）。空でなければ保存された表示を
-        // 正として書かない。欄の値の復元より先に書いても復元が後から上書きし、次の確認は上流が
-        // 同じなので書かないため、どちらの順でも復元した語は増えも減りもしない
-        if (!current.trim()) next = serializeWordStates(mergeUpstream([], source.text));
-    } else if (previous !== source.text) {
-        // 上流が変わった時だけ書く。同じなら何もしない（backend が足した profile の語を消さないため）
-        next = serializeWordStates(mergeUpstreamKeepingOthers(parseWordStates(current), previous, source.text));
-    }
-    node.ayaoriLoraUpstreamText = source.text;
-    if (next === current) {
-        if (labelChanged) updateSummary(node);
-        return false;
-    }
-    writeWidget(node, "display_lora_words", next, graph, canvas);
     updateSummary(node);
-    return true;
+    return false;
 }
 
 export function toggleLoraWord(node, word, graph, canvas) {

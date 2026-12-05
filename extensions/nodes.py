@@ -5,6 +5,7 @@ from .pipe_nodes import (
     AyaoriSettingsReceiver,
 )
 from .universal_loader import AyaoriUniversalLoader
+from .lora_loader import AyaoriLoraLoader
 from .image_nodes import (
     AyaoriScaleCalc,
     AyaoriImageSaver,
@@ -17,6 +18,7 @@ NODE_CLASS_MAPPINGS = {
     "AyaoriImageSaver": AyaoriImageSaver,
     "AyaoriSizeSelector": AyaoriSizeSelector,
     "AyaoriUniversalLoader": AyaoriUniversalLoader,
+    "AyaoriLoraLoader": AyaoriLoraLoader,
     "AyaoriSettingsReceiver": AyaoriSettingsReceiver,
 }
 
@@ -26,5 +28,6 @@ NODE_DISPLAY_NAME_MAPPINGS = {
     "AyaoriImageSaver": "Ayaori Image Saver",
     "AyaoriSizeSelector": "Ayaori Size Selector",
     "AyaoriUniversalLoader": "Ayaori Universal Loader",
+    "AyaoriLoraLoader": "Ayaori LoRA Loader",
     "AyaoriSettingsReceiver": "Ayaori Settings Receiver",
 }

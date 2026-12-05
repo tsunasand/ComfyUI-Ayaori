@@ -221,7 +221,7 @@ def _expand_atomics(text):
 
 def build_runtime(server_text, prompt_input="", negative_prompt="",
                   model_family="illustrious", available_loras=(),
-                  external_stack=None, delimiter=DEFAULT_DELIMITER):
+                  delimiter=DEFAULT_DELIMITER):
     """Build the Server-owned Runtime outputs for one execution.
 
     `delimiter` is the prompt delimiter (the profile's, AYAORI_PROFILE_CONFIG
@@ -232,10 +232,10 @@ def build_runtime(server_text, prompt_input="", negative_prompt="",
     # same-named inner sections from a normal prompt_input.
     if is_plain_source(prompt_input):
         return _build_plain_runtime(prompt_input, "", negative_prompt, model_family,
-                                    available_loras, external_stack, delimiter)
+                                    available_loras, delimiter)
     if is_plain_source(server_text):
         return _build_plain_runtime(server_text, prompt_input, negative_prompt, model_family,
-                                    available_loras, external_stack, delimiter)
+                                    available_loras, delimiter)
 
     result = RuntimeResult()
 
@@ -290,7 +290,7 @@ def build_runtime(server_text, prompt_input="", negative_prompt="",
         result.warnings.append(("empty_prompt", None))
         result.negative = _normalize_body(negative_prompt or "").strip()
         result.negative = _strip_trailing_delimiter(result.negative, delimiter)
-        result.lora_stack = list(external_stack or [])
+        result.lora_stack = []
         return result
 
     costume_outputs = _costume_outputs(sections, delimiter)
@@ -342,15 +342,14 @@ def build_runtime(server_text, prompt_input="", negative_prompt="",
     negative = _normalize_body(negative_prompt or "").strip()
     result.negative = _strip_trailing_delimiter(negative, delimiter)
 
-    # External stack goes after whatever the Server extracted, in input order.
-    result.lora_stack = stack + list(external_stack or [])
+    result.lora_stack = stack
     return result
 
 
 _SLOT = "\x02"  # stands in for an inner section while the plain body's LoRAs are removed
 
 
-def _build_plain_runtime(text, prompt_input, negative_prompt, model_family, available_loras, external_stack,
+def _build_plain_runtime(text, prompt_input, negative_prompt, model_family, available_loras,
                          delimiter=DEFAULT_DELIMITER):
     """Runtime for a plain source.
 
@@ -426,7 +425,7 @@ def _build_plain_runtime(text, prompt_input, negative_prompt, model_family, avai
 
     negative = _normalize_body(negative_prompt or "").strip()
     result.negative = _strip_trailing_delimiter(negative, delimiter)
-    result.lora_stack = list(extraction.stack) + inner_stack + list(external_stack or [])
+    result.lora_stack = list(extraction.stack) + inner_stack
     if not positive:
         result.warnings.append(("empty_prompt", None))
     return result

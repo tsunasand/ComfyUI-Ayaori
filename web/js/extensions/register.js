@@ -1,5 +1,5 @@
 // Extensionsグループの登録入口:
-// Ayaori Size Selector、Ayaori Scale Calc、Ayaori Image Saver。
+// Ayaori Size Selector、Ayaori Scale Calc、Ayaori Image Saver、Ayaori LoRA Loader。
 // （Ayaori Universal Loader・Ayaori Settings Receiverの画面は、それぞれのfileが自分で登録する）
 import { app } from "../../../../scripts/app.js";
 import { api } from "../../../../scripts/api.js";
@@ -9,6 +9,7 @@ import { downstreamSizeSelectors, isSizeSelector, refreshSizeSelectorCandidates 
 import { LANGUAGE_SETTING_ID, resolveLanguage } from "../ui/window/i18n.js";
 import { installSaverNode } from "./saver_node.js";
 import { openSaverHelp } from "./saver_help_window.js";
+import { installLoraLoaderNode } from "./lora_loader_node.js";
 
 // ── Ayaori Size Selector UI ──
 // 候補はAyaori Size Selector自身が、自分の ayaori_pipe の上流の1つのAyaori Profile Selectorの
@@ -233,6 +234,17 @@ app.registerExtension({
     async beforeRegisterNodeDef(nodeType, nodeData, app) {
         if (nodeData.name === "AyaoriImageSaver") {
             installSaverNode(nodeType, { app, api, openHelp: openSaverHelp, document });
+        }
+    }
+});
+
+// ── Extension 6: AyaoriLoraLoader Status ──
+// ノードの処理は lora_loader_node.js にある。ここでは ComfyUI の api と document を受け渡すだけにする
+app.registerExtension({
+    name: "Ayaori.LoraLoader",
+    async beforeRegisterNodeDef(nodeType, nodeData) {
+        if (nodeData.name === "AyaoriLoraLoader") {
+            installLoraLoaderNode(nodeType, { api, document });
         }
     }
 });
