@@ -346,8 +346,8 @@ class AyaoriControlCenter:
         profile_lora_stack, profile_lora_names = parse_lora_text(res_lora_text)
 
         # Merge the profile's LoRAs with the Server's: profile first, Server
-        # appended. The profile's LoRAs belong to the model and apply every
-        # run; the Server's follow the prompt and change with it, so the
+        # appended. The profile's LoRAs belong to the model and are in the
+        # stack every run (Ayaori LoRA Loader applies them); the Server's follow the prompt and change with it, so the
         # Manager's own come first. No de-duplication.
         # The Server's LoRAs are used only while the prompt comes from the
         # Server: when this node uses its own positive input, LoRAs written in

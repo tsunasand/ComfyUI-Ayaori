@@ -250,7 +250,7 @@ export const FIELD_HELP = {
         flux_shift: "The shift values used by Flux models (Flux, Chroma, Qwen-Image, etc.). A value between base_shift and max_shift is used, depending on the image size.",
         target_resolutions: "Image sizes recommended for the model, made selectable in Ayaori Size Selector. Enter one \"width x height\" per line.",
         quality: "Positive and negative quality tags added to the prompt. Whether they go before or after the prompt is chosen in Ayaori Control Center.",
-        lora: "LoRAs applied automatically when the model is used (<lora:name:strength>), and their trigger words.",
+        lora: "LoRAs applied through Ayaori LoRA Loader when the model is used (<lora:name:strength>), and their trigger words.",
         memo: "A free memo for your own notes. Not used for generation.",
     },
     ja: {
@@ -271,7 +271,7 @@ export const FIELD_HELP = {
         flux_shift: "Flux系のmodel（Flux、Chroma、Qwen-Image等）で使用するshiftの値です。画像サイズに応じて、base_shiftからmax_shiftの間の値が使われます",
         target_resolutions: "モデルごとに推奨される画像サイズを、Ayaori Size Selectorで選択できるようになります。1行ごとに「幅x高さ」を1つずつ入力します",
         quality: "promptに追加するpositiveとnegativeのquality tagです。promptの前に追加するか後ろに繋げるかはAyaori Control Centerで選択します",
-        lora: "model使用時に自動で適用されるLoRA（<lora:名前:強さ>）と、そのtrigger wordです",
+        lora: "model使用時にAyaori LoRA Loaderで適用されるLoRA（<lora:名前:強さ>）と、そのtrigger wordです",
         memo: "ユーザーが自由に記録できるメモです。生成には使用しません",
     },
     "zh-CN": {
@@ -292,7 +292,7 @@ export const FIELD_HELP = {
         flux_shift: "Flux系model（Flux、Chroma、Qwen-Image等）使用的shift值。根据图像尺寸，使用base_shift到max_shift之间的值",
         target_resolutions: "可在Ayaori Size Selector中选择该model推荐的图像尺寸。每行输入一个「宽x高」",
         quality: "添加到prompt的positive和negative的quality tag。添加在prompt前面还是后面，在Ayaori Control Center中选择",
-        lora: "使用model时自动应用的LoRA（<lora:名称:强度>）及其trigger word",
+        lora: "使用model时通过Ayaori LoRA Loader应用的LoRA（<lora:名称:强度>）及其trigger word",
         memo: "可自由记录的备忘。不用于生成",
     },
     "zh-TW": {
@@ -313,7 +313,7 @@ export const FIELD_HELP = {
         flux_shift: "Flux系model（Flux、Chroma、Qwen-Image等）使用的shift值。依圖像尺寸，使用base_shift到max_shift之間的值",
         target_resolutions: "可在Ayaori Size Selector中選擇該model建議的圖像尺寸。每行輸入一個「寬x高」",
         quality: "加到prompt的positive和negative的quality tag。加在prompt前面還是後面，在Ayaori Control Center中選擇",
-        lora: "使用model時自動套用的LoRA（<lora:名稱:強度>）及其trigger word",
+        lora: "使用model時透過Ayaori LoRA Loader套用的LoRA（<lora:名稱:強度>）及其trigger word",
         memo: "可自由記錄的備忘。不用於生成",
     },
 };
