@@ -209,26 +209,122 @@ MESSAGES["selector_sampling_detected_invalid"] = {
     "zh-TW": "Ayaori Profile Selector: 無法讀取載入時判定的模型取樣設定。請在視窗中重新載入模型。",
 }
 
-# The lora_stack of an Ayaori List Extractor is upstream of trigger_words_in,
-# usually through an external LoRA stacker and a trigger word toggle. The
-# stacker adds the trigger words of those LoRAs and the toggle passes them all
-# unfiltered, so every word would enter the prompt. {node} is the id of the
-# List Extractor.
-MESSAGES["control_center_list_lora_into_trigger_words"] = {
-    "code": "list_lora_into_trigger_words",
-    "node": "Ayaori Control Center",
-    "en": "Ayaori Control Center: The lora_stack of Ayaori List Extractor (#{node}) reaches trigger_words_in through "
-          "other nodes. All trigger words of those LoRAs would enter the prompt. Connect the lora_stack of Ayaori List "
-          "Extractor to Ayaori LoRA Loader instead.",
-    "ja": "Ayaori Control Center: Ayaori List Extractor（#{node}）の lora_stack が、他のノードを通って trigger_words_in "
-          "に届いています。そのLoRAのtrigger wordが全部プロンプトに入ってしまいます。Ayaori List Extractor の lora_stack は "
-          "Ayaori LoRA Loader につないでください。",
-    "zh-CN": "Ayaori Control Center: Ayaori List Extractor（#{node}）的 lora_stack 经由其他节点连到了 trigger_words_in。"
-             "这些 LoRA 的 trigger word 会全部进入 prompt。请将 Ayaori List Extractor 的 lora_stack 连接到 Ayaori LoRA "
-             "Loader。",
-    "zh-TW": "Ayaori Control Center: Ayaori List Extractor（#{node}）的 lora_stack 經由其他節點連到了 trigger_words_in。"
-             "這些 LoRA 的 trigger word 會全部進入 prompt。請將 Ayaori List Extractor 的 lora_stack 連接到 Ayaori LoRA "
-             "Loader。",
+# Ayaori Prompt Server: the text output of Ayaori List Extractor is wired
+# straight into prompt_input. That output has the <lora:...> blocks removed,
+# so the List's LoRAs would be left out without a word. {node} is the id of
+# the List Extractor.
+MESSAGES["server_list_text_into_prompt_input"] = {
+    "code": "server_list_text_into_prompt_input",
+    "node": "Ayaori Prompt Server",
+    "en": "Ayaori Prompt Server: list_text of Ayaori List Extractor (#{node}) is connected to prompt_input. Its LoRAs "
+          "would be left out. Connect ayaori_list_text of the List Extractor to ayaori_list_text of this node instead.",
+    "ja": "Ayaori Prompt Server: Ayaori List Extractor（#{node}）の list_text が prompt_input につながっています。"
+          "このままではListのLoRAが使われません。List Extractor の ayaori_list_text を、このノードの ayaori_list_text "
+          "につないでください。",
+    "zh-CN": "Ayaori Prompt Server: Ayaori List Extractor（#{node}）的 list_text 连接到了 prompt_input。这样 List 中的 "
+             "LoRA 不会被使用。请改为将 List Extractor 的 ayaori_list_text 连接到本节点的 ayaori_list_text。",
+    "zh-TW": "Ayaori Prompt Server: Ayaori List Extractor（#{node}）的 list_text 連接到了 prompt_input。這樣 List 中的 "
+             "LoRA 不會被使用。請改為將 List Extractor 的 ayaori_list_text 連接到本節點的 ayaori_list_text。",
+}
+
+# Ayaori Prompt Server: both ayaori_list_text and prompt_input are connected.
+# Which one to use is not left to a guess.
+MESSAGES["server_list_and_prompt_input"] = {
+    "code": "server_list_and_prompt_input",
+    "node": "Ayaori Prompt Server",
+    "en": "Ayaori Prompt Server: Both ayaori_list_text and prompt_input are connected. Connect only one of them.",
+    "ja": "Ayaori Prompt Server: ayaori_list_text と prompt_input の両方がつながっています。どちらか1つだけをつないで"
+          "ください。",
+    "zh-CN": "Ayaori Prompt Server: ayaori_list_text 和 prompt_input 都已连接。请只连接其中一个。",
+    "zh-TW": "Ayaori Prompt Server: ayaori_list_text 和 prompt_input 都已連接。請只連接其中一個。",
+}
+
+# Ayaori LoRA Loader, remapping block numbers. {file} is the user's table file.
+MESSAGES["lora_remap_table_unreadable"] = {
+    "code": "lora_remap_table_unreadable",
+    "node": "Ayaori LoRA Loader",
+    "en": "Ayaori LoRA Loader: The remap table {file} cannot be read. Fix the file, or move it away.",
+    "ja": "Ayaori LoRA Loader: 張り替えの表 {file} を読めません。ファイルを直すか、別の場所へ移してください。",
+    "zh-CN": "Ayaori LoRA Loader: 无法读取重映射表 {file}。请修正该文件，或将其移到别处。",
+    "zh-TW": "Ayaori LoRA Loader: 無法讀取重映射表 {file}。請修正該檔案，或將其移到別處。",
+}
+
+MESSAGES["lora_remap_table_invalid"] = {
+    "code": "lora_remap_table_invalid",
+    "node": "Ayaori LoRA Loader",
+    "en": "Ayaori LoRA Loader: The remap table {file} cannot be used. Fix the file, or move it away.",
+    "ja": "Ayaori LoRA Loader: 張り替えの表 {file} の形が正しくありません。ファイルを直すか、別の場所へ移してください。",
+    "zh-CN": "Ayaori LoRA Loader: 重映射表 {file} 的格式不正确。请修正该文件，或将其移到别处。",
+    "zh-TW": "Ayaori LoRA Loader: 重映射表 {file} 的格式不正確。請修正該檔案，或將其移到別處。",
+}
+
+# The model's structure has a table, but its block list cannot be read.
+MESSAGES["lora_remap_model_unreadable"] = {
+    "code": "lora_remap_model_unreadable",
+    "node": "Ayaori LoRA Loader",
+    "en": "Ayaori LoRA Loader: The blocks of the {structure} model cannot be counted, so LoRAs cannot be remapped. "
+          "Set remap to off to apply LoRAs as they are.",
+    "ja": "Ayaori LoRA Loader: {structure} のmodelの層を数えられないため、LoRAを張り替えられません。張り替えずに当てる時は "
+          "remap を off にしてください。",
+    "zh-CN": "Ayaori LoRA Loader: 无法统计 {structure} 模型的层数，因此无法重映射 LoRA。若要不重映射直接应用，请将 remap 设为 off。",
+    "zh-TW": "Ayaori LoRA Loader: 無法統計 {structure} 模型的層數，因此無法重映射 LoRA。若要不重映射直接套用，請將 remap 設為 off。",
+}
+
+# A LoRA made for more blocks than the model has: its blocks do not exist there.
+MESSAGES["lora_remap_reverse"] = {
+    "code": "lora_remap_reverse",
+    "node": "Ayaori LoRA Loader",
+    "en": "Ayaori LoRA Loader: The LoRA \"{name}\" was made for a model with {source} blocks, but the model has "
+          "{target}. It cannot be remapped to fewer blocks. Use a LoRA made for this model.",
+    "ja": "Ayaori LoRA Loader: LoRA「{name}」は {source} 層のmodel用ですが、このmodelは {target} 層です。層の少ないmodelへは"
+          "張り替えられません。このmodel用のLoRAを使ってください。",
+    "zh-CN": "Ayaori LoRA Loader: LoRA“{name}”是为 {source} 层的模型制作的，但当前模型只有 {target} 层。无法重映射到层数更少的"
+             "模型。请使用为该模型制作的 LoRA。",
+    "zh-TW": "Ayaori LoRA Loader: LoRA「{name}」是為 {source} 層的模型製作的，但目前模型只有 {target} 層。無法重映射到層數更少的"
+             "模型。請使用為該模型製作的 LoRA。",
+}
+
+# No table leads from the LoRA's block count to the model's.
+MESSAGES["lora_remap_no_table"] = {
+    "code": "lora_remap_no_table",
+    "node": "Ayaori LoRA Loader",
+    "en": "Ayaori LoRA Loader: The LoRA \"{name}\" was made for a model with {source} blocks, and there is no remap "
+          "table from {source} to {target} blocks. Add a table, or set remap to off.",
+    "ja": "Ayaori LoRA Loader: LoRA「{name}」は {source} 層のmodel用で、{source} 層から {target} 層への張り替えの表がありません。"
+          "表を足すか、remap を off にしてください。",
+    "zh-CN": "Ayaori LoRA Loader: LoRA“{name}”是为 {source} 层的模型制作的，没有从 {source} 层到 {target} 层的重映射表。请添加"
+             "重映射表，或将 remap 设为 off。",
+    "zh-TW": "Ayaori LoRA Loader: LoRA「{name}」是為 {source} 層的模型製作的，沒有從 {source} 層到 {target} 層的重映射表。請新增"
+             "重映射表，或將 remap 設為 off。",
+}
+
+# The model wired into the Loader is not the profile's model (another
+# structure or variant), so the table chosen by the profile would be wrong.
+MESSAGES["lora_remap_model_mismatch"] = {
+    "code": "lora_remap_model_mismatch",
+    "node": "Ayaori LoRA Loader",
+    "en": "Ayaori LoRA Loader: The connected model ({structure}, variant {actual}) is not the profile's model "
+          "(variant {profile}). Connect the model of the profile, or set remap to off.",
+    "ja": "Ayaori LoRA Loader: つながっているmodel（{structure}、variant {actual}）が、profileのmodel（variant {profile}）と"
+          "違います。profileのmodelをつなぐか、remap を off にしてください。",
+    "zh-CN": "Ayaori LoRA Loader: 连接的模型（{structure}，variant {actual}）与 profile 的模型（variant {profile}）不同。请连接 "
+             "profile 的模型，或将 remap 设为 off。",
+    "zh-TW": "Ayaori LoRA Loader: 連接的模型（{structure}，variant {actual}）與 profile 的模型（variant {profile}）不同。請連接 "
+             "profile 的模型，或將 remap 設為 off。",
+}
+
+# A remap is needed, but the model's variant is not registered.
+MESSAGES["lora_remap_variant_unknown"] = {
+    "code": "lora_remap_variant_unknown",
+    "node": "Ayaori LoRA Loader",
+    "en": "Ayaori LoRA Loader: A LoRA needs remapping, but the variant of this {structure} model is not registered. "
+          "Register the variant in the Ayaori Profile Selector window, or set remap to off.",
+    "ja": "Ayaori LoRA Loader: LoRAの張り替えが必要ですが、この {structure} のmodelのvariantが登録されていません。"
+          "Ayaori Profile Selector のウインドウでvariantを登録するか、remap を off にしてください。",
+    "zh-CN": "Ayaori LoRA Loader: LoRA 需要重映射，但该 {structure} 模型的 variant 尚未登记。请在 Ayaori Profile Selector "
+             "窗口中登记 variant，或将 remap 设为 off。",
+    "zh-TW": "Ayaori LoRA Loader: LoRA 需要重映射，但該 {structure} 模型的 variant 尚未登記。請在 Ayaori Profile Selector "
+             "視窗中登記 variant，或將 remap 設為 off。",
 }
 
 # Ayaori LoRA Loader の文。{source} is the input the row came from, {row} its

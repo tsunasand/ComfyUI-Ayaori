@@ -390,18 +390,22 @@ class AyaoriListExtractor:
                 "Random_List": ("BOOLEAN", {"default": False, "label_on": "Random", "label_off": "Manual"}),
                 "ignore_numbers": ("STRING", {"default": "", "multiline": False}),
                 "seed": ("INT", {"default": 0, "min": 0, "max": 0xffffffffffffffff, "control_after_generate": True}),
-                "output_lora": ("BOOLEAN", {"default": False, "label_on": "Output LoRA Stack", "label_off": "No LoRA Output"}),
                 "display_status": ("STRING", {"multiline": False, "default": ""}),
             }
         }
     
-    RETURN_TYPES = ("STRING", "LORA_STACK")
-    RETURN_NAMES = ("list_text", "lora_stack")
+    # list_text and lora_stack are standard types for use without the other
+    # Ayaori nodes: the text without its <lora:...> blocks, and those LoRAs as a
+    # stack. ayaori_list_text keeps the blocks and connects only to Ayaori
+    # Prompt Server, which takes the LoRAs with the text, so that replacing a
+    # character's section also replaces the LoRA set with it.
+    RETURN_TYPES = ("STRING", "LORA_STACK", "AYAORI_LIST_TEXT")
+    RETURN_NAMES = ("list_text", "lora_stack", "ayaori_list_text")
     FUNCTION = "extract_item"
     CATEGORY = "Ayaori/Utility"
     OUTPUT_NODE = True
     
-    def extract_item(self, list_text, List_Number, Random_List, ignore_numbers, seed, output_lora, display_status=""):
+    def extract_item(self, list_text, List_Number, Random_List, ignore_numbers, seed, display_status=""):
         import random
         import re
 
@@ -419,7 +423,7 @@ class AyaoriListExtractor:
 
         if total_count == 0:
             status = "No valid list items found."
-            return {"ui": {"list_extractor_status": [status]}, "result": ("", [])}
+            return {"ui": {"list_extractor_status": [status]}, "result": ("", [], "")}
 
         # Parse ignore_numbers
         ignored_nums = set()
@@ -449,11 +453,7 @@ class AyaoriListExtractor:
                     break
         
         # LoRA extraction from selected text
-        # <lora:...> 構文はスイッチの状態に関わらず必ずテキストから除去する。
-        # (構文を残すと下流の AyaoriPromptServer 等が再抽出してしまい、
-        #  No LoRA Output でも LoRA が適用される抜け道になるため)
         lora_stack = []
-        cut_lora_count = 0
         cleaned_text = selected_text
 
         if selected_text:
@@ -480,12 +480,7 @@ class AyaoriListExtractor:
                                        mode=LORA_MODE_RUNTIME)
 
             if extraction.removed_regions:
-                if output_lora:
-                    lora_stack.extend(extraction.stack)
-                else:
-                    # No LoRA Output: スタックには載せず構文除去のみ (完全カット)
-                    cut_lora_count = len(extraction.entries)
-
+                lora_stack.extend(extraction.stack)
                 cleaned_text = extraction.text.strip()
 
         status = f"List #{selected_num} / {total_count}"
@@ -501,12 +496,11 @@ class AyaoriListExtractor:
             details.append(detail)
         if lora_stack:
             details.append(f"LoRA: {len(lora_stack)}")
-        elif cut_lora_count:
-            details.append(f"LoRA: cut ({cut_lora_count})")
         if details:
             status += "\n" + " | ".join(details)
         
-        return {"ui": {"list_extractor_status": [status]}, "result": (cleaned_text, lora_stack)}
+        return {"ui": {"list_extractor_status": [status]},
+                "result": (cleaned_text, lora_stack, selected_text.strip())}
 
 class AyaoriWireBreaker:
     """ワイヤー途中に挟んで接続を遮断するスイッチノード。

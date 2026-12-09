@@ -1,8 +1,8 @@
 // Ayaori LoRA Loaderのノード。
 //
 // 実行の結果（当てたLoRAの数と、名前・強さの一覧）を共通のstatus欄（shared/node_status.js）に出す。
-// Ayaori Control Centerのprofile情報には、Control Centerの外から足したLoRAは出ないので、
-// 実際に当てたLoRAの全部はこの欄で見る。実行がこのノードで止まった時は、止まった理由を出す。
+// このノードが実際に当てたLoRA（profileとpromptのLoRA）の全部はこの欄で見る。後ろに重ねた
+// 外のLoaderが当てたLoRAはここに出ない。実行がこのノードで止まった時は、止まった理由を出す。
 // status欄は置いた時に作る（実行の後に欄が増えて、ノードの中の並びが動かないように）。
 // status欄は workflow にも queue の prompt にも保存しない。
 //

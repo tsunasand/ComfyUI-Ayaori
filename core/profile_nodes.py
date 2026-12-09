@@ -106,42 +106,6 @@ def _detected_sampling(value):
     return {"kind": found["kind"], "clip_only": found["clip_only"], "defaults": dict(defaults)}
 
 
-def _list_lora_reaching_trigger_input(prompt, unique_id):
-    """The id of an Ayaori List Extractor whose lora_stack output is upstream of
-    this Control Center's trigger_words_in, or None.
-
-    Such a stack wired into an external LoRA stacker makes the stacker add the
-    trigger words of those LoRAs to its own words. A trigger word toggle after
-    it does not know them and passes every word unfiltered, so all of them
-    would enter the prompt without being shown. The walk follows links only,
-    so it finds the stack whatever nodes sit between, without knowing them.
-    """
-    if not isinstance(prompt, dict) or unique_id is None:
-        return None
-    own = prompt.get(str(unique_id))
-    if not isinstance(own, dict):
-        return None
-    start = (own.get("inputs") or {}).get("trigger_words_in")
-    pending = [start]
-    seen = set()
-    while pending:
-        link = pending.pop()
-        if not (isinstance(link, list) and len(link) >= 2):
-            continue
-        key = (str(link[0]), link[1])
-        if key in seen:
-            continue
-        seen.add(key)
-        node = prompt.get(str(link[0]))
-        if not isinstance(node, dict):
-            continue
-        # Output 1 of Ayaori List Extractor is lora_stack (output 0 is the text).
-        if node.get("class_type") == "AyaoriListExtractor" and link[1] == 1:
-            return str(link[0])
-        pending.extend((node.get("inputs") or {}).values())
-    return None
-
-
 class AyaoriControlCenter:
     @classmethod
     def INPUT_TYPES(s):
@@ -173,8 +137,6 @@ class AyaoriControlCenter:
                 "negative_prompt": ("STRING", {"forceInput": True, "multiline": True}),
                 "positive_embeddings": ("STRING", {"forceInput": True}),
                 "negative_embeddings": ("STRING", {"forceInput": True}),
-                "Ayaori_trigger_words": ("AYAORI_TRIGGER_WORDS",),
-                "trigger_words_in": ("STRING", {"forceInput": True}),
             },
             "hidden": {
                 # The PROMPT scan is gone with the basename matching it fed.
@@ -203,7 +165,6 @@ class AyaoriControlCenter:
                        server_prompt=None,
                        positive_prompt="", negative_prompt="",
                        positive_embeddings="", negative_embeddings="",
-                       Ayaori_trigger_words=None, trigger_words_in=None,
                        unique_id=None, prompt=None):
 
         # Everything profile-shaped arrives on one wire. The
@@ -312,9 +273,9 @@ class AyaoriControlCenter:
         # user made after queueing it.
         received_lora_words = display_lora_words if isinstance(display_lora_words, str) else ""
 
-        # LoRA Words は実行のたびに作り直す。表示に出るのは、線でつながった
-        # LoRA_trigger_words の語（上流の順）と、今の profile の語だけ。
-        # 前の profile の語や古い保存値のように、どちらにも無い語は外れる。
+        # LoRA Words は実行のたびに作り直す。表示に出るのは今の profile の語だけ。
+        # 外の LoRA の語は受けない（外の Loader の語は Ayaori の外で prompt に足す）。
+        # 前の profile の語や古い保存値のように、profile に無い語は外れる。
         # ON/OFF は実行前の表示の '!' から取るので、出ている間は保たれる。
         # 語は重みを外した形で見分ける（"(語:0.80)" と画面の "語" を同じ語に
         # する）。表示は重みを外した語、プロンプトへは届いた形のまま入れる。
@@ -325,9 +286,6 @@ class AyaoriControlCenter:
             if part.startswith("!"):
                 disabled_before.update(word for word, _form in trigger_word_units(part[1:].strip()))
         units = []
-        if Ayaori_trigger_words is not None:
-            for part in split_trigger_text(Ayaori_trigger_words):
-                units.extend(trigger_word_units(part))
         for part in split_trigger_text(res_lora_trigger_words):
             units.extend(trigger_word_units(part))
         shown = {}
@@ -337,9 +295,7 @@ class AyaoriControlCenter:
                 shown[word] = form
         trigger_word_list = [form for word, form in shown.items() if word not in disabled_before]
         lora_words = ", ".join(trigger_word_list)
-        passthrough = trigger_words_in.strip() if isinstance(trigger_words_in, str) else ""
-        lora_words = sep.join(part for part in (lora_words, passthrough) if part)
-        pipe_trigger_words = trigger_word_list + ([passthrough] if passthrough else [])
+        pipe_trigger_words = list(trigger_word_list)
         display_lora_words = ", ".join(f"!{w}" if w in disabled_before else w for w in shown)
 
         # Build LoRA Stack from profile's lora_text
@@ -360,14 +316,6 @@ class AyaoriControlCenter:
         server_lora_cut = server_lora_count > 0 and not server_positive_used
         if server_positive_used and server_lora_count:
             merged_lora_stack.extend(tuple(entry) for entry in server_lora_stack)
-
-        # A List Extractor LoRA stack that reaches trigger_words_in stops the
-        # run (see _list_lora_reaching_trigger_input).
-        reaching = _list_lora_reaching_trigger_input(prompt, unique_id)
-        if reaching is not None:
-            from ..shared import messages as messages
-            raise RuntimeError(messages.text("control_center_list_lora_into_trigger_words",
-                                             messages.current_language(), node=reaching))
 
         # Prompt combining system with LoRA Trigger Words support
         def combine_prompt_system(prompt_text, lora_w, tag, emb, position, sep_char):
@@ -895,6 +843,32 @@ def _format_status_warnings(server_warnings, runtime_warnings):
     return " | ".join(parts)
 
 
+def _server_prompt_input(prompt, unique_id, prompt_input, ayaori_list_text):
+    """The text the Server merges over its own prompt: ayaori_list_text when it
+    is connected, otherwise prompt_input.
+
+    Stops when both are connected (which one to use is not guessed), and when
+    list_text of an Ayaori List Extractor is wired straight into prompt_input:
+    that output has its <lora:...> blocks removed, so the List's LoRAs would
+    be left out without a word. Only a direct link is looked at; a node in
+    between is not followed."""
+    from ..shared import messages as messages
+    own = prompt.get(str(unique_id)) if isinstance(prompt, dict) and unique_id is not None else None
+    inputs = (own.get("inputs") or {}) if isinstance(own, dict) else {}
+    list_connected = "ayaori_list_text" in inputs
+    text_link = inputs.get("prompt_input")
+    if list_connected and "prompt_input" in inputs:
+        _stop_server_run(messages.text("server_list_and_prompt_input", messages.current_language()))
+    if isinstance(text_link, list) and len(text_link) == 2 and text_link[1] == 0:
+        source = prompt.get(str(text_link[0]))
+        if isinstance(source, dict) and source.get("class_type") == "AyaoriListExtractor":
+            _stop_server_run(messages.text("server_list_text_into_prompt_input", messages.current_language(),
+                                           node=str(text_link[0])))
+    if list_connected or ayaori_list_text is not None:
+        return ayaori_list_text if isinstance(ayaori_list_text, str) else ""
+    return prompt_input
+
+
 class AyaoriPromptServer:
     @classmethod
     def INPUT_TYPES(s):
@@ -930,6 +904,11 @@ class AyaoriPromptServer:
                 # prompt_input は外部ノード (AyaoriListExtractor 等) からの追加テキストで、
                 # prompt_text より先頭側に挿入される (マージ用途)。negative_prompt は Negative 専用枠。
                 "prompt_input": ("STRING", {"forceInput": True}),
+                # The text of Ayaori List Extractor with its <lora:...> blocks
+                # kept. Used like prompt_input (same merge rules); its LoRAs go
+                # into server_prompt with the text, so that a replaced section
+                # takes its LoRAs with it. Only that output connects here.
+                "ayaori_list_text": ("AYAORI_LIST_TEXT",),
                 "prompt_text": ("STRING", {"multiline": True, "default": ""}),
                 "negative_prompt": ("STRING", {"multiline": True, "default": ""}),
                 "memo": ("STRING", {"multiline": True, "default": ""}),
@@ -949,7 +928,7 @@ class AyaoriPromptServer:
     CATEGORY = "Ayaori/Prompt"
     OUTPUT_NODE = True
 
-    def process(self, model_family, content_rating, delimiter, folder_layer_1, folder_layer_2, folder_layer_3, prompt_name, sample_image, display_status, Random_Prompt="Off", seed=0, memo="", prompt_input="", prompt_text="", negative_prompt="", ayaori_profile_config=None, prompt=None, unique_id=None, **kwargs):
+    def process(self, model_family, content_rating, delimiter, folder_layer_1, folder_layer_2, folder_layer_3, prompt_name, sample_image, display_status, Random_Prompt="Off", seed=0, memo="", prompt_input="", prompt_text="", negative_prompt="", ayaori_profile_config=None, ayaori_list_text=None, prompt=None, unique_id=None, **kwargs):
         from . import random_prompt as _random_prompt
         from .runtime import block_report, build_runtime
         from .server_paths import PathValidationError, validate_folder_layers
@@ -970,6 +949,8 @@ class AyaoriPromptServer:
             if len(server_ids) > 1:
                 _stop_server_run("ERROR: Only one Ayaori Prompt Server is allowed per workflow "
                                  f"(found: {', '.join(server_ids)}).")
+
+        prompt_input = _server_prompt_input(prompt, unique_id, prompt_input, ayaori_list_text)
 
         # 実効の model_family。接続された Config が widget に優先する。未登録の family は
         # (Config、widget のどちらから来ても) prompt を組む前に止める。推測や fallback はしない

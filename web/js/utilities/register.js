@@ -112,7 +112,6 @@ app.registerExtension({
                     { name: "seed", fallback: 0, check: v => isNaN(Number(v)) || v === "" || v === null || v === undefined },
                     { name: "ignore_numbers", fallback: "", check: v => typeof v === "boolean" || (v != null && typeof v !== "string" && isNaN(Number(v))) },
                     { name: "display_status", fallback: "", check: v => typeof v !== "string" },
-                    { name: "output_lora", fallback: false, check: v => typeof v === "string" && v !== "" && v !== "true" && v !== "false" },
                 ];
                 for (const fix of fixes) {
                     const w = this.widgets?.find(w => w.name === fix.name);

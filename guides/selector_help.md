@@ -28,7 +28,7 @@ Except in the case of step 3, settings other than model_family work at their def
 | model sampling | The training/prediction method used when generating an image from noise |
 | Resolution | Image sizes recommended for the model, made selectable in Ayaori Size Selector. Enter one "width x height" per line. |
 | quality tag | Positive and negative quality tags added to the prompt. Whether they go before or after the prompt is chosen in Ayaori Control Center. |
-| LoRA | LoRAs applied through Ayaori LoRA Loader when the model is used, and their trigger words |
+| LoRA | LoRAs applied through Ayaori LoRA Loader when the model is used, and their trigger words. Other LoRAs are applied with a LoRA loader placed after Ayaori LoRA Loader, and their trigger words are added to the prompt outside Ayaori. Do not put the same LoRA in both, or it is applied twice. |
 | memo | A free memo. Not used for generation. |
 
 ### About the loading settings
@@ -97,7 +97,7 @@ modelをLoRA Manager等で削除すると、profileだけが残ることがあ�
 | model sampling | ノイズから画像を生成する際に使用される、学習・予測の方式です |
 | 解像度 | モデルごとに推奨される画像サイズを、Ayaori Size Selectorで選択できるようになります。1行ごとに「幅x高さ」を1つずつ入力します |
 | quality tag | promptに追加するpositiveとnegativeのquality tag。promptの前に追加するか後ろに繋げるかはAyaori Control Centerで選択します |
-| LoRA | model使用時にAyaori LoRA Loaderで適用されるLoRAと、そのtrigger word |
+| LoRA | model使用時にAyaori LoRA Loaderで適用されるLoRAと、そのtrigger word。ほかのLoRAはAyaori LoRA Loaderの後ろに置いたLoRAのLoaderで適用し、そのtrigger wordはAyaoriの外でpromptに足します。同じLoRAを両方に入れると二重に効くので、入れないでください。 |
 | memo | 自由なメモ。生成には使いません |
 
 ### 読込の設定項目について
@@ -165,7 +165,7 @@ profile汇总了每个model的设置（加载、分类、sampling、分辨率、
 | model sampling | 从噪声生成图像时使用的训练・预测方式 |
 | 分辨率 | 可在Ayaori Size Selector中选择该model推荐的图像尺寸。每行输入一个「宽x高」 |
 | quality tag | 添加到prompt的positive和negative的quality tag。添加在prompt前面还是后面，在Ayaori Control Center中选择 |
-| LoRA | 使用model时通过Ayaori LoRA Loader应用的LoRA及其trigger word |
+| LoRA | 使用model时通过Ayaori LoRA Loader应用的LoRA及其trigger word。其他LoRA用放在Ayaori LoRA Loader之后的LoRA Loader应用，其trigger word在Ayaori之外添加到prompt中。请不要在两边放入同一个LoRA，否则会被应用两次。 |
 | memo | 自由的备忘。不用于生成 |
 
 ### 关于加载的设置项
@@ -233,7 +233,7 @@ profile彙整了每個model的設定（載入、分類、sampling、解析度、
 | model sampling | 從雜訊產生圖像時使用的訓練・預測方式 |
 | 解析度 | 可在Ayaori Size Selector中選擇該model建議的圖像尺寸。每行輸入一個「寬x高」 |
 | quality tag | 加到prompt的positive和negative的quality tag。加在prompt前面還是後面，在Ayaori Control Center中選擇 |
-| LoRA | 使用model時透過Ayaori LoRA Loader套用的LoRA及其trigger word |
+| LoRA | 使用model時透過Ayaori LoRA Loader套用的LoRA及其trigger word。其他LoRA用放在Ayaori LoRA Loader之後的LoRA Loader套用，其trigger word在Ayaori之外新增到prompt中。請不要在兩邊放入同一個LoRA，否則會被套用兩次。 |
 | memo | 自由的備忘。不用於產生 |
 
 ### 關於載入的設定項目

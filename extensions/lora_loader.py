@@ -1,15 +1,16 @@
-"""Ayaori LoRA Loader: applies LoRAs to a MODEL and CLIP.
+"""Ayaori LoRA Loader: applies the LoRAs of `ayaori_pipe` to a MODEL and CLIP.
 
-It takes the LoRAs of the profile and the Server from `ayaori_pipe`, and every
-LoRA from outside (an Ayaori List Extractor's lora_stack, an external LoRA
-stacker, `<lora:...>` text). External LoRAs come here and not into the Server or
-the Control Center: a general LoRA output of those nodes could be wired into an
-external LoRA stacker, which then adds the trigger words of these LoRAs to its
-own, and a trigger word toggle downstream passes all of them unfiltered.
+It applies Ayaori's own LoRAs only: those of the profile and of the prompt
+(the Prompt Server's, with what an Ayaori List Extractor passed to it, or the
+Control Center's positive_prompt when that is the prompt source). It takes no
+LoRA from outside. LoRAs of other nodes are applied by other loaders on the
+model this node outputs; taking them in here tied this node to how those nodes
+work (a stacker adds the trigger words of every LoRA it receives, a toggle
+downstream then passes them all).
 
-A stack row is read by its first three values only (name, model strength, clip
-strength). Anything after them is not looked at: extra values belong to the
-node that made the stack, and following them would tie this node to it.
+For a model whose structure has a remap table (see `lora_remap`), a LoRA made
+for a smaller layout of the same line gets its block numbers rewritten before
+it is applied.
 
 The LoRAs applied by each node are kept in memory for Ayaori Image Saver, which
 writes them into `parameters` (see `applied_loras`).
@@ -24,7 +25,7 @@ import sys
 
 from ..core import pipe as pipe_schema
 from ..shared import messages
-from ..shared.lora import LORA_MODE_RUNTIME, extract_loras
+from . import lora_remap
 
 # node id -> {inputs signature: {"pipe_id": ..., "stack": [(name, model, clip), ...]}}
 # ComfyUI's default cache keeps several results of one node, one for each set
@@ -54,7 +55,11 @@ def _upstream(prompt, node_id):
         if not isinstance(node, dict):
             continue
         for value in (node.get("inputs") or {}).values():
-            if isinstance(value, list) and len(value) == 2 and str(value[0]) not in found:
+            # A link is [node id, output number]. Other values can be lists
+            # too (a widget holding a list of words), and must not be taken
+            # for links.
+            if (isinstance(value, list) and len(value) == 2 and isinstance(value[1], int)
+                    and not isinstance(value[1], bool) and str(value[0]) not in found):
                 found.add(str(value[0]))
                 pending.append(str(value[0]))
     return found
@@ -97,7 +102,9 @@ def _signature(prompt, node_id):
             return None
         inputs = {}
         for name, value in sorted((node.get("inputs") or {}).items()):
-            if isinstance(value, list) and len(value) == 2 and isinstance(value[1], int):
+            # The same link form as _upstream: a bool is not an output number.
+            if (isinstance(value, list) and len(value) == 2 and isinstance(value[1], int)
+                    and not isinstance(value[1], bool)):
                 inputs[name] = ["link", walk(value[0], visiting | {current}), value[1]]
             else:
                 inputs[name] = value
@@ -121,14 +128,12 @@ def _record(node_id, prompt, pipe_id, stack):
 
 def applied_loras(pipe_id, prompt, node_id):
     """The LoRAs applied in this run by the Ayaori LoRA Loaders upstream of the
-    node `node_id` (the Saver) that take the pipe `pipe_id` or take no pipe, as
-    one list of (name, model, clip). Rows equal in all three values appear
-    once. An empty list when no such loader ran.
+    node `node_id` (the Saver) that take the pipe `pipe_id`, as one list of
+    (name, model, clip). Rows equal in all three values appear once. An empty
+    list when no such loader ran.
 
     The pipe's own `loras.stack` is not a fallback: only a loader applies those
     LoRAs, so without one they were not applied and must not be written.
-    A loader without a pipe cannot be tied to a pipe, and its LoRAs did reach
-    a model upstream of the Saver, so they are written.
 
     `prompt` is this run's graph. It holds every node on the canvas, also one
     whose outputs lead nowhere and so did not run this time; only a loader
@@ -150,7 +155,7 @@ def applied_loras(pipe_id, prompt, node_id):
         if str(node_id) not in upstream:
             continue
         entry = (_APPLIED.get(str(node_id)) or {}).get(_signature(prompt, node_id))
-        if not entry or entry.get("pipe_id") not in (pipe_id, None):
+        if not entry or pipe_id is None or entry.get("pipe_id") != pipe_id:
             continue
         for row in entry["stack"]:
             key = (row[0], row[1], row[2])
@@ -222,26 +227,37 @@ def _full_path(name):
     return path
 
 
+REMAP_CHOICES = ["auto", "off"]
+
+
+def _user_root():
+    try:
+        from ..core.model_family import node_user_root
+        return node_user_root()
+    except Exception:  # noqa: BLE001 - no user area: only the bundled tables
+        return None
+
+
+def _stop_remap(error):
+    _stop(error.kind, **error.values)
+
+
 class AyaoriLoraLoader:
     @classmethod
     def INPUT_TYPES(cls):
         return {
             "required": {
                 "model": ("MODEL",),
+                # The profile's and the Server's LoRAs (`loras.stack`), and the
+                # model's structure and variant for the remap. The pipe is only
+                # read: this node does not write to it.
+                "ayaori_pipe": ("AYAORI_PIPE",),
+                "remap": (REMAP_CHOICES, {"default": "auto"}),
             },
             "optional": {
                 # Without CLIP the LoRAs are applied to the MODEL only (a
                 # diffusion model loaded without a text encoder).
                 "clip": ("CLIP",),
-                # The profile's and the Server's LoRAs (`loras.stack`). The pipe
-                # is only read: this node does not write to it.
-                "ayaori_pipe": ("AYAORI_PIPE",),
-                # Two stacks, so that an Ayaori List Extractor and an external
-                # stacker can both be connected.
-                "lora_stack_1": ("LORA_STACK",),
-                "lora_stack_2": ("LORA_STACK",),
-                # Text with <lora:...> blocks. Only the blocks are used.
-                "lora_text": ("STRING", {"forceInput": True}),
             },
             "hidden": {
                 "unique_id": "UNIQUE_ID",
@@ -254,10 +270,21 @@ class AyaoriLoraLoader:
     FUNCTION = "apply"
     CATEGORY = "Ayaori/Loader"
 
+    @classmethod
+    def IS_CHANGED(cls, **_inputs):
+        # The person's remap table is read from a file, not from an input, so
+        # ComfyUI cannot see it change and would reuse the model remapped with
+        # the old table. Its content makes the run's key: an edited table runs
+        # the node again, an unchanged one lets ComfyUI reuse the result.
+        return lora_remap.table_file_state(_user_root())
+
     def __init__(self):
         # path -> (lora, metadata) of the last run. A LoRA used again is not
         # read from the disk again; one no longer used is dropped.
         self._loaded = {}
+        # (path, source, target, table) -> remapped LoRA of the last run,
+        # dropped the same way.
+        self._remapped = {}
 
     @staticmethod
     def _read(path, name):
@@ -274,36 +301,37 @@ class AyaoriLoraLoader:
                                                name=_shown_name(name)))
         raise error from None
 
-    def apply(self, model, clip=None, ayaori_pipe=None, lora_stack_1=None, lora_stack_2=None, lora_text=None,
+    def apply(self, model, ayaori_pipe, remap="auto", clip=None,
               unique_id=None, prompt=None):
         import comfy.sd
-        import folder_paths
 
-        pipe_id = None
-        rows = []
-        # A pipe wire that delivers None (an upstream node that sent no value)
-        # stops here like at any other pipe consumer: going on would leave out
-        # the profile's and the Server's LoRAs without a word. The graph tells
-        # a connected input from an unconnected one; a call without it can
-        # only go by the value.
-        own = prompt.get(str(unique_id)) if isinstance(prompt, dict) and unique_id is not None else None
-        pipe_connected = isinstance(own, dict) and "ayaori_pipe" in (own.get("inputs") or {})
-        if ayaori_pipe is not None or pipe_connected:
-            pipe_schema.validate(ayaori_pipe, "Ayaori LoRA Loader")
-            pipe_id = pipe_schema.pipe_id(ayaori_pipe)
-            rows.extend(_rows(ayaori_pipe["loras"].get("stack"), "ayaori_pipe"))
-        rows.extend(_rows(lora_stack_1, "lora_stack_1"))
-        rows.extend(_rows(lora_stack_2, "lora_stack_2"))
-        if isinstance(lora_text, str) and lora_text.strip():
+        pipe_schema.validate(ayaori_pipe, "Ayaori LoRA Loader")
+        pipe_id = pipe_schema.pipe_id(ayaori_pipe)
+        rows = _rows(ayaori_pipe["loras"].get("stack"), "ayaori_pipe")
+        primary = ayaori_pipe["models"]["primary"]
+        architecture = primary.get("architecture")
+        variant = primary.get("variant")
+
+        entry = None
+        model_count = None
+        user_root = None
+        if remap != "off" and rows:
+            from ..core.model_family import node_user_root
+            user_root = node_user_root()
             try:
-                available = folder_paths.get_filename_list("loras")
-            except Exception:
-                available = []
-            extraction = extract_loras(lora_text, available_loras=available, mode=LORA_MODE_RUNTIME)
-            rows.extend(_rows(extraction.stack, "lora_text"))
+                entry = lora_remap.load_tables(user_root).get(architecture)
+            except lora_remap.RemapError as error:
+                _stop_remap(error)
+            if entry is not None:
+                model_count = lora_remap.model_block_count(model, entry)
+                if model_count is None:
+                    _stop("lora_remap_model_unreadable", structure=architecture)
+        variant_checked = False
 
         loaded = {}
+        remapped_cache = {}
         applied = []
+        notes = {}
         for name, strength_model, strength_clip in rows:
             # Without a CLIP the clip strength takes no effect; the strength
             # actually used is what gets applied, shown and recorded.
@@ -320,6 +348,39 @@ class AyaoriLoraLoader:
             else:
                 lora, metadata = self._read(path, name)
             loaded[path] = (lora, metadata)
+
+            if entry is not None:
+                lora_count = lora_remap.lora_block_count(lora.keys(), entry)
+                if lora_count is not None and lora_count != model_count:
+                    if lora_count > model_count:
+                        _stop("lora_remap_reverse", name=_shown_name(name), source=lora_count, target=model_count)
+                    if not variant_checked:
+                        # The table is chosen by the profile's model; the model
+                        # wired in must be that model, or the wrong table would
+                        # be used without a word.
+                        structure, actual = lora_remap.model_variant(model, user_root)
+                        if structure != architecture or actual != variant:
+                            _stop("lora_remap_model_mismatch", structure=str(structure),
+                                  actual=str(actual), profile=str(variant))
+                        if variant is None:
+                            _stop("lora_remap_variant_unknown", structure=architecture)
+                        variant_checked = True
+                    # The table's content is part of the key: an edited table
+                    # takes effect on the next run, without a restart.
+                    key = (path, lora_count, model_count, json.dumps(entry, sort_keys=True))
+                    if key in remapped_cache:
+                        lora = remapped_cache[key]
+                    elif key in self._remapped:
+                        lora = self._remapped[key]
+                    else:
+                        try:
+                            lora = lora_remap.remap(lora, entry, lora_count, model_count)
+                        except lora_remap.RemapError as error:
+                            error.values.setdefault("name", _shown_name(name))
+                            _stop_remap(error)
+                    remapped_cache[key] = lora
+                    notes[len(applied)] = f"{lora_count}->{model_count}"
+
             new_model, new_clip = comfy.sd.load_lora_for_models(
                 model, clip, lora, strength_model, strength_clip, lora_metadata=metadata)
             model = new_model
@@ -327,13 +388,15 @@ class AyaoriLoraLoader:
                 clip = new_clip
             applied.append((name, strength_model, strength_clip))
         self._loaded = loaded
+        self._remapped = remapped_cache
 
         if unique_id is not None:
             _record(unique_id, prompt, pipe_id, applied)
 
         lines = [f"LoRA: {len(applied)}"]
-        for name, strength_model, strength_clip in applied:
+        for index, (name, strength_model, strength_clip) in enumerate(applied):
             shown = os.path.splitext(os.path.basename(name.replace("\\", "/")))[0]
-            lines.append(f"  {shown} ({strength_model:g}/{strength_clip:g})")
+            note = f" remap {notes[index]}" if index in notes else ""
+            lines.append(f"  {shown} ({strength_model:g}/{strength_clip:g}){note}")
         info = "\n".join(lines)
         return {"ui": {"text": [info]}, "result": (model, clip, info)}

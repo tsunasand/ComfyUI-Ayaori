@@ -58,8 +58,6 @@ const TEXT = {
         sourceServer: "prompt: input from Ayaori Prompt Server",
         sourcePositive: "prompt: input from positive_prompt",
         sourceNone: "No prompt input (only quality tags will be used).",
-        loraConnected: "connected: {title}",
-        loraNone: "not connected",
         loraWordsNone: "LoRA words: none",
         loraWordsCount: "LoRA words: {on}/{total} on",
         profileInfoPending: "Run to load profile info...",
@@ -68,8 +66,6 @@ const TEXT = {
         sourceServer: "prompt: Ayaori Prompt Server から入力",
         sourcePositive: "prompt: positive_prompt から入力",
         sourceNone: "promptの入力がありません（品質tagだけになります）",
-        loraConnected: "接続: {title}",
-        loraNone: "未接続",
         loraWordsNone: "LoRA word: なし",
         loraWordsCount: "LoRA word: {on}/{total} ON",
         profileInfoPending: "実行するとprofile情報を読み込みます",
@@ -78,8 +74,6 @@ const TEXT = {
         sourceServer: "prompt: 从 Ayaori Prompt Server 输入",
         sourcePositive: "prompt: 从 positive_prompt 输入",
         sourceNone: "没有prompt输入（只会使用质量tag）",
-        loraConnected: "已连接: {title}",
-        loraNone: "未连接",
         loraWordsNone: "LoRA word: 无",
         loraWordsCount: "LoRA word: {on}/{total} 开启",
         profileInfoPending: "运行后读取profile信息",
@@ -88,8 +82,6 @@ const TEXT = {
         sourceServer: "prompt: 從 Ayaori Prompt Server 輸入",
         sourcePositive: "prompt: 從 positive_prompt 輸入",
         sourceNone: "沒有prompt輸入（只會使用品質tag）",
-        loraConnected: "已連接: {title}",
-        loraNone: "未連接",
         loraWordsNone: "LoRA word: 無",
         loraWordsCount: "LoRA word: {on}/{total} 開啟",
         profileInfoPending: "執行後讀取profile資訊",
@@ -118,22 +110,8 @@ export function isManager(node) {
     return Boolean(node) && (node.comfyClass === MANAGER_CLASS || node.type === MANAGER_CLASS);
 }
 
-function inputIndex(node, name) {
-    return (node.inputs || []).findIndex(input => input.name === name);
-}
-
 function graphOf(node, fallback) {
     return node.graph || fallback || null;
-}
-
-function sourceLabel(node, app) {
-    const source = loraSource(node);
-    if (source.kind === "connected") {
-        // 同じタイトルのノードを見分けるためノード番号を付ける（実機で指摘）
-        const label = source.id != null ? `#${source.id} ${source.title || ""}`.trim() : (source.title || "?");
-        return text(app, "loraConnected", { title: label });
-    }
-    return text(app, "loraNone");
 }
 
 function updateSummary(node) {
@@ -141,7 +119,7 @@ function updateSummary(node) {
     const app = node.ayaoriApp;
     if (element) {
         const format = { none: text(app, "loraWordsNone"), count: text(app, "loraWordsCount") };
-        element.textContent = `${summarize(findWidget(node, "display_lora_words")?.value ?? "", format)} ・ ${sourceLabel(node, app)}`;
+        element.textContent = summarize(findWidget(node, "display_lora_words")?.value ?? "", format);
     }
     renderWordButtons(node);
     node.onManagerStateChanged?.();
@@ -254,29 +232,6 @@ function watchValue(widget, onChange) {
     }
 }
 
-// 取込み元: 接続していれば接続元ノード、未接続なら上流の語は無い
-export function loraSource(node) {
-    const index = inputIndex(node, "Ayaori_trigger_words");
-    if (index >= 0 && node.inputs[index].link != null) {
-        const source = typeof node.getInputNode === "function" ? node.getInputNode(index) : null;
-        return {
-            kind: "connected",
-            title: source ? (source.title || source.comfyClass || source.type || "") : "",
-            id: source ? source.id : null,
-        };
-    }
-    return { kind: "none", title: "" };
-}
-
-export function syncLoraWords(node, graph, canvas) {
-    const source = loraSource(node);
-    const label = `${source.kind}:${source.id ?? ""}:${source.title ?? ""}`;
-    if (node.ayaoriLoraSourceLabel === label) return false;
-    node.ayaoriLoraSourceLabel = label;
-    updateSummary(node);
-    return false;
-}
-
 export function toggleLoraWord(node, word, graph, canvas) {
     const w = findWidget(node, "display_lora_words");
     if (!w) return false;
@@ -386,13 +341,12 @@ export function createLoraSync({ getGraph, getCanvas, setInterval, clearInterval
                         node.ayaoriInfoShown = info;
                         renderProfileInfo(node);
                     }
-                    syncLoraWords(node, graph, getCanvas?.());
                     // 上流の mute・バイパスの切替えと途中の線の付け外しは Manager に知らせが来ない
                     applyServerPromptState(node, graph, getCanvas?.(), { force: false });
                     // 下流のつなぎ替え・スイッチの切替え・タイトルの変更も Manager に知らせが来ない
                     refreshPipeMap(node);
                 } catch (error) {
-                    console.warn("[Ayaori] LoRA trigger word sync failed", error);
+                    console.warn("[Ayaori] Control Center display check failed", error);
                 }
             }
         },
@@ -624,7 +578,6 @@ export function installManagerNode(nodeType, deps) {
         const result = originalConnections ? originalConnections.apply(this, arguments) : undefined;
         const graph = graphOf(this, deps.app && deps.app.graph);
         applyServerPromptState(this, graph, canvas());
-        syncLoraWords(this, graph, canvas());
         refreshPipeMap(this);
         return result;
     };

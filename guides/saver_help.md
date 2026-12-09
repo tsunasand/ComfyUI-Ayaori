@@ -51,10 +51,10 @@ jpeg and webp never carry metadata, whatever `metadata_mode` is.
 ### What parameters contains
 
 - Prompt and Negative prompt: the prompt built by Ayaori Control Center
-- LoRA: the LoRAs that Ayaori LoRA Loader applied (from the profile, Ayaori Prompt Server, the prompt of Ayaori Control Center, Ayaori List Extractor, and other LoRA nodes connected to the Loader), written as `<lora:name:model:clip>`
+- LoRA: the LoRAs that Ayaori LoRA Loader applied (from the profile, Ayaori Prompt Server including what Ayaori List Extractor sends to it, and the prompt of Ayaori Control Center), written as `<lora:name:model:clip>`
 - steps, sampler, scheduler, cfg, seed, image size, model name
 
-`parameters` is not written when `ayaori_pipe` is not connected. Prompt text added or changed after Ayaori Control Center, and LoRAs applied by nodes other than Ayaori LoRA Loader, are not included. A `<lora:...>` written in the Negative prompt stays there as text.
+`parameters` is not written when `ayaori_pipe` is not connected. Prompt text added or changed after Ayaori Control Center, and LoRAs applied by nodes other than Ayaori LoRA Loader (for example a LoRA loader you add after it), are not included. A `<lora:...>` written in the Negative prompt stays there as text.
 
 If you switch between models with and without LoRAs using a switch node, the LoRAs of the side that was not selected may be included. To turn LoRAs on and off, bypass Ayaori LoRA Loader or set both the model and clip strengths to 0.
 
@@ -117,10 +117,10 @@ jpegとwebpには、`metadata_mode`によらずmetadataを書きません。
 ### parametersに入るもの
 
 - promptとNegative prompt: Ayaori Control Centerが組み立てたprompt
-- LoRA: Ayaori LoRA Loaderが当てたLoRA（profile、Ayaori Prompt Server、Ayaori Control Centerのprompt、Ayaori List Extractor、Loaderにつないだ他のLoRAのノードの分）を`<lora:名前:model:clip>`の形で
+- LoRA: Ayaori LoRA Loaderが当てたLoRA（profile、Ayaori Prompt Server（Ayaori List Extractorから送った分を含む）、Ayaori Control Centerのpromptの分）を`<lora:名前:model:clip>`の形で
 - steps、sampler、scheduler、cfg、seed、画像の大きさ、model名
 
-`ayaori_pipe`をつないでいない時は`parameters`を書きません。Ayaori Control Centerより後で足したり書き換えたりしたpromptと、Ayaori LoRA Loader以外のノードで当てたLoRAは入りません。Negative promptに書いた`<lora:…>`は文字のまま入ります。
+`ayaori_pipe`をつないでいない時は`parameters`を書きません。Ayaori Control Centerより後で足したり書き換えたりしたpromptと、Ayaori LoRA Loader以外のノード（後ろに足したLoRAのLoader等）で当てたLoRAは入りません。Negative promptに書いた`<lora:…>`は文字のまま入ります。
 
 切替えのノードでLoRAありとLoRAなしのmodelを切り替えると、選ばなかった側のLoRAが入ることがあります。LoRAの入り切りは、Ayaori LoRA Loaderのバイパスか、modelとclipの強さを両方0にして行ってください。
 
@@ -183,10 +183,10 @@ jpegとwebpには、`metadata_mode`によらずmetadataを書きません。
 ### parameters包含的内容
 
 - prompt和Negative prompt: Ayaori Control Center组合的prompt
-- LoRA: Ayaori LoRA Loader应用的LoRA（来自profile、Ayaori Prompt Server、Ayaori Control Center的prompt、Ayaori List Extractor，以及连接到Loader的其他LoRA节点），以`<lora:名称:model:clip>`的形式
+- LoRA: Ayaori LoRA Loader应用的LoRA（来自profile、Ayaori Prompt Server（包括从Ayaori List Extractor发送的部分）以及Ayaori Control Center的prompt），以`<lora:名称:model:clip>`的形式
 - steps、sampler、scheduler、cfg、seed、图像尺寸、model名称
 
-未连接`ayaori_pipe`时不写入`parameters`。在Ayaori Control Center之后添加或修改的prompt，以及由Ayaori LoRA Loader以外的节点应用的LoRA不会包含在内。写在Negative prompt中的`<lora:…>`会作为文字保留。
+未连接`ayaori_pipe`时不写入`parameters`。在Ayaori Control Center之后添加或修改的prompt，以及由Ayaori LoRA Loader以外的节点（例如在其后添加的LoRA Loader）应用的LoRA不会包含在内。写在Negative prompt中的`<lora:…>`会作为文字保留。
 
 如果用切换节点在带LoRA和不带LoRA的model之间切换，未选中的分支的LoRA可能会被包含在内。要开启或关闭LoRA，请绕过（bypass）Ayaori LoRA Loader，或将model和clip的强度都设为0。
 
@@ -249,10 +249,10 @@ jpegとwebpには、`metadata_mode`によらずmetadataを書きません。
 ### parameters包含的內容
 
 - prompt和Negative prompt: Ayaori Control Center組合的prompt
-- LoRA: Ayaori LoRA Loader套用的LoRA（來自profile、Ayaori Prompt Server、Ayaori Control Center的prompt、Ayaori List Extractor，以及連接到Loader的其他LoRA節點），以`<lora:名稱:model:clip>`的形式
+- LoRA: Ayaori LoRA Loader套用的LoRA（來自profile、Ayaori Prompt Server（包括從Ayaori List Extractor傳送的部分）以及Ayaori Control Center的prompt），以`<lora:名稱:model:clip>`的形式
 - steps、sampler、scheduler、cfg、seed、圖像尺寸、model名稱
 
-未連接`ayaori_pipe`時不寫入`parameters`。在Ayaori Control Center之後新增或修改的prompt，以及由Ayaori LoRA Loader以外的節點套用的LoRA不會包含在內。寫在Negative prompt中的`<lora:…>`會以文字保留。
+未連接`ayaori_pipe`時不寫入`parameters`。在Ayaori Control Center之後新增或修改的prompt，以及由Ayaori LoRA Loader以外的節點（例如在其後新增的LoRA Loader）套用的LoRA不會包含在內。寫在Negative prompt中的`<lora:…>`會以文字保留。
 
 如果用切換節點在帶LoRA和不帶LoRA的model之間切換，未選取的分支的LoRA可能會被包含在內。要開啟或關閉LoRA，請略過（bypass）Ayaori LoRA Loader，或將model和clip的強度都設為0。
 

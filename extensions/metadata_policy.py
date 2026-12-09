@@ -158,7 +158,8 @@ def build_parameters(pipe_data, seed_value, image_size=None, lora_stack=None):
     LoRAとmodelはfolderを除いた名前だけを書く（pathを画像に残さない）。
     `Size`は実際の画像の大きさ（`image_size` = `(width, height)`）。無ければ書かない。
     `lora_stack`はAyaori LoRA Loaderが実際に当てたLoRA。pipeの`loras.stack`は書かない
-    （Loaderへ渡す前の一覧で、Loaderが受けなければ当たっていない。外から足したLoRAも含まない）。
+    （Loaderへ渡す前の一覧で、Loaderが受けなければ当たっていない）。Ayaori LoRA Loaderの後ろに
+    重ねた外のLoaderが当てたLoRAは、どちらにも入らない。
     """
     if not pipe_data:
         return None
