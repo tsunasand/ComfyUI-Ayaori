@@ -1185,7 +1185,7 @@
         "Node name for S&R": "AyaoriListExtractor"
       },
       "widgets_values": [
-        53,
+        1,
         false,
         "",
         149937271,
@@ -1193,7 +1193,7 @@
         ""
       ],
       "widgets_values_named": {
-        "List_Number": 53,
+        "List_Number": 1,
         "Random_List": false,
         "ignore_numbers": "",
         "seed": 149937271,
@@ -1680,7 +1680,9 @@
       ],
       "widgets_values_named": {
         "remap": "auto"
-      }
+      },
+      "color": "#3D3D3D",
+      "bgcolor": "#292929"
     },
     {
       "id": 24,

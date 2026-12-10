@@ -26,7 +26,7 @@ const NODE_COLOR_TARGETS = [
     "AyaoriSizeSelector", "AyaoriTextConcat",
     "AyaoriValueByBoolean", "AyaoriCompareValue",
     "AyaoriShowAnything", "AyaoriList", "AyaoriListExtractor",
-    "AyaoriWireBreaker", "AyaoriPromptExtractor"
+    "AyaoriWireBreaker", "AyaoriPromptExtractor", "AyaoriLoraLoader"
 ];
 
 app.registerExtension({

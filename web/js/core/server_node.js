@@ -247,6 +247,9 @@ export function installServerNode(nodeType, deps) {
             holdMinHeightInVue(thumbWidget, THUMBNAIL_MIN_HEIGHT, deps.app);
         }
         node.onServerStateChanged = () => thumbnail.update();
+        // 窓でthumbnailを登録した時だけ、名前が同じでも読み直す（update は名前が変わった時だけ読むので、
+        // 同じ名前で登録し直すとノードの上の絵が古いまま残った）
+        node.onServerThumbnailReplaced = () => thumbnail.reset();
         thumbnail.update();
 
         // 見出しは inputEl ができてから付ける（canvas表示だけ。Vue表示では inputEl が無い）

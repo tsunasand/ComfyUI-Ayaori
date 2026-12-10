@@ -401,6 +401,8 @@ export async function uploadThumbnail(node, file, deps, { afterSave = false } = 
         return false;
     }
     setValue(node, "sample_image", data.filename || "");
+    // 新しい名前を書いた後に読み直させる（前に呼ぶと、古い名前の絵を読んでから新しい名前をもう一度読む）
+    node.onServerThumbnailReplaced?.();
     if (!afterSave) setStatus(node, nodeText(TEXT, "thumbnailUploaded"));
     touched(node, deps);
     return true;
