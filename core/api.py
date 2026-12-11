@@ -1405,3 +1405,15 @@ async def saver_help(request):
     except (OSError, UnicodeDecodeError):
         return web.json_response({"status": "error", "error_kind": "saver_help_unreadable"}, status=500)
     return web.json_response({"status": "ok", "markdown": markdown})
+
+
+@PromptServer.instance.routes.get("/ayaori/server_help")
+async def server_help(request):
+    """Ayaori Prompt ServerのHelp。同梱の`guides/server_help.md`（4言語の節）を
+    そのまま返す。user領域は使わない。pathや例外本文はclientへ返さない。"""
+    try:
+        with open(os.path.join(GUIDES_DIR, "server_help.md"), "r", encoding="utf-8") as f:
+            markdown = f.read()
+    except (OSError, UnicodeDecodeError):
+        return web.json_response({"status": "error", "error_kind": "server_help_unreadable"}, status=500)
+    return web.json_response({"status": "ok", "markdown": markdown})

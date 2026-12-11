@@ -289,7 +289,8 @@ export function createWindow(options) {
     }
 
     // 中身を後から読み込むウインドウ（Server、Help等）は、開いた直後に大きさが変わる。使う人が動かすまでの
-    // 短い間だけ、大きさが変わるたびに中央へ置き直す（下端が画面から出ないように）
+    // 短い間だけ、大きさが変わるたびに中央へ置き直す（下端が画面から出ないように）。別のウインドウの横に
+    // 置いた時は、横に置き直す（place を渡す）
     let recenterObserver = null;
     let recenterTimer = null;
     function stopRecentering() {
@@ -298,10 +299,10 @@ export function createWindow(options) {
         if (recenterTimer !== null) clearTimeout(recenterTimer);
         recenterTimer = null;
     }
-    function recenterWhileLoading() {
+    function recenterWhileLoading(place = center) {
         stopRecentering();
         if (typeof globalThis.ResizeObserver !== "function") return;
-        recenterObserver = new globalThis.ResizeObserver(() => center());
+        recenterObserver = new globalThis.ResizeObserver(() => place());
         recenterObserver.observe(win);
         recenterTimer = setTimeout(stopRecentering, 2000);
     }
@@ -424,6 +425,10 @@ export function createWindow(options) {
         if (fresh) {
             if (openOptions.besideRect && placeBeside(openOptions.besideRect)) {
                 movedByUser = true;
+                // 本文を読み込んで背が伸びると、開いた時の位置のままでは下端が画面から出る。読込の間は横に
+                // 置き直し（上端はそろえたまま、下が出る分だけ上へ）、左右に入らなくなれば中央に置く
+                const besideRect = openOptions.besideRect;
+                recenterWhileLoading(() => { if (!placeBeside(besideRect)) center(); });
             } else {
                 center();
                 recenterWhileLoading();

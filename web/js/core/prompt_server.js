@@ -8,6 +8,7 @@ import { app } from "../../../../scripts/app.js";
 import { api } from "../../../../scripts/api.js";
 import { installServerNode } from "./server_node.js";
 import { openServerWindow } from "./server_window.js";
+import { openServerHelp } from "./server_help_window.js";
 import { setNodeLanguageSource, settingLanguage } from "../shared/node_language.js";
 
 // 確認文の言語（profile_selector.js と同じ関数を渡す。どちらが先に読まれても同じ値）
@@ -23,6 +24,7 @@ app.registerExtension({
             document,
             fetchApi: (url, options) => api.fetchApi(url, options),
             openWindow: openServerWindow,
+            openHelp: openServerHelp,
             // 上書き前の確認
             confirm: (message) => window.confirm(message),
             setTimeout: (fn, ms) => setTimeout(fn, ms),

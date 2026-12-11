@@ -18,6 +18,7 @@
 import { app } from "../../../../scripts/app.js";
 import { api } from "../../../../scripts/api.js";
 import { createWindow } from "../ui/window/panel.js";
+import { openServerHelp } from "./server_help_window.js";
 import { el, clear, option } from "../ui/window/dom.js";
 import { writeWidget } from "../ui/window/widget_bridge.js";
 import { getScale } from "../ui/window/scale.js";
@@ -1266,6 +1267,8 @@ export function openServerWindow(node) {
             // A closed window stops its sync
             // and the thumbnail observer, and keeps no preview.
             onClose: releaseServerWindow,
+            // 見出しの下の段のHelp。ウインドウを閉じずに、その横に開く（構文はpromptを書いている最中に見たいため）
+            onHelp: (node, rect) => openServerHelp(node, { besideRect: rect }),
         });
     }
     // 開いたノードの読込中のfolderを最初から開く（render が対象の変化として作り直す）

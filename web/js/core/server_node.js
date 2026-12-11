@@ -1,7 +1,7 @@
 // Ayaori Prompt Serverのノード。
 //
 // ノード上に残すのは Random_Prompt、seed と control_after_generate、
-// 状態表示、positive と negative、ウインドウを開くボタン、thumbnailの表示だけ。
+// 状態表示、positive と negative、ウインドウを開くボタン、Helpボタン、thumbnailの表示だけ。
 // それ以外のwidgetは隠し、値と保存はwidgetに残す。編集はウインドウ
 // （server_window.js）で行う。
 //
@@ -41,6 +41,7 @@ export const PROMPT_MIN_HEIGHT = 60;
 // thumbnailの表示域も伸び縮みする欄。ノードを小さくすれば表示域も縮む
 const THUMBNAIL_MIN_HEIGHT = 64;
 const OPEN_BUTTON_LABEL = "🗂 Prompt Window";
+const HELP_BUTTON_LABEL = "📖 Help";   // Selector・SaverのHelpボタンと同じ表示
 const NODE_MIN_WIDTH = 400;
 
 function widget(node, name) {
@@ -237,6 +238,10 @@ export function installServerNode(nodeType, deps) {
         const openButton = node.addWidget("button", OPEN_BUTTON_LABEL, null,
                                           () => deps.openWindow(node), { serialize: false });
         if (openButton) openButton.serialize = false;
+        // Help は開くボタンの直後（Selectorと同じく、間に余白を置かない）
+        const helpButton = node.addWidget("button", HELP_BUTTON_LABEL, null,
+                                          () => deps.openHelp?.(node), { serialize: false });
+        if (helpButton) helpButton.serialize = false;
 
         const thumbnail = buildThumbnail(node, deps.document);
         const thumbWidget = node.addDOMWidget("thumbnail", "preview", thumbnail.container,
