@@ -506,22 +506,7 @@ class AyaoriProfileSelector:
         samplers = comfy.samplers.KSampler.SAMPLERS
         schedulers = comfy.samplers.KSampler.SCHEDULERS
         
-        combined_list = []
-        for cat in ["checkpoints", "diffusion_models", "unet"]:
-            try: combined_list.extend(folder_paths.get_filename_list(cat))
-            except: pass
-        
-        # get_filename_list does not know .gguf. Add the .gguf files under the same
-        # registered roots instead of guessing sibling folders (DiffusionModels etc.) by name.
-        for model_root in safe_paths.model_roots():
-            if not os.path.isdir(model_root):
-                continue
-            for root, dirs, files in os.walk(model_root):
-                for file in files:
-                    if file.lower().endswith(".gguf"):
-                        combined_list.append(os.path.relpath(os.path.join(root, file), model_root))
-
-        combined_list = sorted(list(set(combined_list)))
+        combined_list = paths.selector_model_names()
 
         def with_none(category):
             try:
@@ -872,6 +857,8 @@ def _server_prompt_input(prompt, unique_id, prompt_input, ayaori_list_text):
 class AyaoriPromptServer:
     @classmethod
     def INPUT_TYPES(s):
+        # Imported in the method, the same way process() imports it.
+        from . import random_prompt as _random_prompt
         return {
             "required": {
                 # model_family は family の登録 (core/model_family.py) の名前を、ウインドウの選択欄で選ぶ
@@ -889,6 +876,10 @@ class AyaoriPromptServer:
                 "sample_image": ("STRING", {"default": ""}),
                 "display_status": ("STRING", {"multiline": False, "default": "Ready"}),
                 "Random_Prompt": (["Off", "All Folders", "Folder layer 1", "Folder layer 2", "Folder layer 3"], {"default": "Off"}),
+                # Narrows the Random candidates by the rating each prompt was saved with. It sits on the node
+                # beside Random_Prompt so it can be switched without opening the window; `Content rating` stays
+                # the rating recorded at save time and is not read for Random.
+                "Random_Prompt_rating": (_random_prompt.RATING_CHOICES, {"default": _random_prompt.RATING_ALL}),
                 "seed": ("INT", {"default": 0, "min": 0, "max": 0xffffffffffffffff, "control_after_generate": True}),
             },
             "optional": {
@@ -928,7 +919,7 @@ class AyaoriPromptServer:
     CATEGORY = "Ayaori/Prompt"
     OUTPUT_NODE = True
 
-    def process(self, model_family, content_rating, delimiter, folder_layer_1, folder_layer_2, folder_layer_3, prompt_name, sample_image, display_status, Random_Prompt="Off", seed=0, memo="", prompt_input="", prompt_text="", negative_prompt="", ayaori_profile_config=None, ayaori_list_text=None, prompt=None, unique_id=None, **kwargs):
+    def process(self, model_family, content_rating, delimiter, folder_layer_1, folder_layer_2, folder_layer_3, prompt_name, sample_image, display_status, Random_Prompt="Off", Random_Prompt_rating="All", seed=0, memo="", prompt_input="", prompt_text="", negative_prompt="", ayaori_profile_config=None, ayaori_list_text=None, prompt=None, unique_id=None, **kwargs):
         from . import random_prompt as _random_prompt
         from .runtime import block_report, build_runtime
         from .server_paths import PathValidationError, validate_folder_layers
@@ -982,18 +973,25 @@ class AyaoriPromptServer:
                 runtime_warnings.append(f"invalid_folder_layer:{exc.value!r}")
             if layers is not None:
                 random_selection = _random_prompt.select(store, Random_Prompt, layers, seed,
-                                                         model_family=model_family)
+                                                         model_family=model_family,
+                                                         content_rating=Random_Prompt_rating)
                 for rel, reason in random_selection.invalid_candidates:
                     # prompt 本文は出力しない (path と reason code だけ)。
                     print(f"AyaoriPromptServer: Random_Prompt invalid candidate {rel}: {reason}", flush=True)
                 for rel in random_selection.family_mismatch_candidates:
                     print(f"AyaoriPromptServer: Random_Prompt skipped candidate {rel}: "
                           f"model_family_mismatch (current: {model_family})", flush=True)
+                for rel in random_selection.rating_mismatch_candidates:
+                    print(f"AyaoriPromptServer: Random_Prompt skipped candidate {rel}: "
+                          f"content_rating_mismatch (current: {Random_Prompt_rating})", flush=True)
                 if random_selection.invalid_candidates:
                     runtime_warnings.append(f"invalid_random_candidates:{len(random_selection.invalid_candidates)}")
                 if random_selection.family_mismatch_candidates:
                     runtime_warnings.append("model_family_mismatch_candidates:"
                                             f"{len(random_selection.family_mismatch_candidates)}")
+                if random_selection.rating_mismatch_candidates:
+                    runtime_warnings.append("content_rating_mismatch_candidates:"
+                                            f"{len(random_selection.rating_mismatch_candidates)}")
                 if random_selection.selected_path is None:
                     runtime_warnings.append("no_valid_random_prompt")
 
@@ -1020,6 +1018,10 @@ class AyaoriPromptServer:
                 mismatched = len(random_selection.family_mismatch_candidates)
                 mismatch_note = (f"; model family mismatch: {mismatched} (current: {model_family})"
                                  if mismatched else "")
+                rating_mismatched = len(random_selection.rating_mismatch_candidates)
+                if rating_mismatched:
+                    mismatch_note += (f"; content rating mismatch: {rating_mismatched} "
+                                      f"(current: {Random_Prompt_rating})")
                 _stop_server_run(
                     "ERROR: Server prompt is empty (Random Prompt found no valid saved prompt in "
                     f"\"{_random_scope_label(Random_Prompt, layers)}\"; "
@@ -1094,7 +1096,7 @@ class AyaoriPromptServer:
         server_prompt["prompt_server_all"] = runtime.positive
         server_prompt["prompt_server_negative"] = runtime.negative
         # The detailer view: bodies after the positive's processing.
-        # LoRA syntax, atomic wrappers and CHARACTER_N do not reach a
+        # LoRA syntax, atomic wrappers and #character_N# do not reach a
         # detailer prompt through PROMPT_PIPE `server_sections`.
         server_prompt["sections"] = dict(runtime.rendered_sections)
         server_prompt["delimiter"] = sep

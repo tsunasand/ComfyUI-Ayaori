@@ -48,8 +48,11 @@ from .plain import PLAIN_BLOCKING_KINDS, PLAIN_SECTION, is_plain_source, parse_p
 # source text and is reported as a warning.
 SAVE_BLOCKING_ERROR_KINDS = frozenset({"unclosed_section", "nested_section"})
 
-# `CHARACTER_N` references that Runtime resolves against the character sections.
-_CHARACTER_REF_RE = re.compile(r'\bCHARACTER_([1-9][0-9]*)\b')
+# `#character_N#` references that Runtime resolves against the character sections.
+# Case does not matter, like section names. A `#` must close the reference: the
+# older `CHARACTER_N` form and an unclosed `#character_N` are plain text, so a
+# word that only looks like a reference is never replaced or warned about.
+_CHARACTER_REF_RE = re.compile(r'#character_([1-9][0-9]*)#', re.IGNORECASE)
 
 # Generic identifiers inserted when a structurally valid character section has
 # no inline identifier of its own. Keyed by the section number N, never by the

@@ -1,18 +1,18 @@
 """Runtime formatting for the prompt the Server owns: section override, the
-structural verdict, costume fallback, `CHARACTER_N` resolution, atomic
+structural verdict, costume fallback, `#character_N#` resolution, atomic
 expansion, LoRA extraction and the canonical join.
 
 Order matters and is fixed by the specification:
 
     override -> per-section syntax check -> generic identifier insertion
-    -> cross-section check -> costume fallback -> CHARACTER_N resolution
+    -> cross-section check -> costume fallback -> #character_N# resolution
     -> atomic expansion -> LoRA extraction -> normalization -> canonical join
 
 The generic identifier goes onto the merged composition, so the character
 count and numbers are those after the override; a section with a syntax error
 never receives one.
 
-Resolving `CHARACTER_N` before expanding the wrappers is what lets a reference
+Resolving `#character_N#` before expanding the wrappers is what lets a reference
 pick up the atomic value; expanding first would leave nothing to resolve
 against. Extracting LoRA before normalization keeps the shared normalizer from
 reaching inside a block it must not touch.
@@ -57,7 +57,7 @@ class RuntimeResult:
         self.positive = ""
         self.negative = ""
         self.sections = {}            # canonical sections after override
-        # The same sections after the positive's processing (CHARACTER_N,
+        # The same sections after the positive's processing (#character_N#,
         # atomic wrappers, LoRA syntax, normalisation), one line each. This is
         # what a detailer reads through PROMPT_PIPE `server_sections`.
         # `sections` stays raw: ordering and structure checks use it.
@@ -187,7 +187,7 @@ def _structural_error(sections, identifiers):
 
 
 def _costume_outputs(sections, delimiter):
-    """One `(CHARACTER_N, <costume body>, from_common)` entry per character
+    """One `(#character_N#, <costume body>, from_common)` entry per character
     that has a costume.
 
     A specific `costume_N` wins; otherwise the common `costume` applies. The
@@ -203,7 +203,8 @@ def _costume_outputs(sections, delimiter):
         specific = sections.get(f"costume_{number}", "").strip()
         body = specific or common
         if body:
-            outputs.append((f"CHARACTER_{number}{delimiter}{body}", not specific))
+            # The reference is resolved to the character's identifier afterwards, like one written by hand.
+            outputs.append((f"#character_{number}#{delimiter}{body}", not specific))
     return outputs
 
 
@@ -331,7 +332,7 @@ def build_runtime(server_text, prompt_input="", negative_prompt="",
             rendered.append(text)
 
     # Detailer view: each section through the same processing, without the
-    # positive's `CHARACTER_N, costume` pairing and without touching the stack.
+    # positive's `#character_N#, costume` pairing and without touching the stack.
     result.rendered_sections = {
         name: _render_part(sections[name], identifiers, delimiter, available_loras)[0]
         for name in canonical_section_order(list(sections))}
@@ -356,9 +357,9 @@ def _build_plain_runtime(text, prompt_input, negative_prompt, model_family, avai
     The plain body is sent as it is: only LoRA blocks leave it, with the
     separator around each one tidied by the shared rule and the family's
     delimiter. Inner `character_N` / `costume_N` sections go through the normal
-    section processing (structure checks, `CHARACTER_N`, atomic expansion, LoRA,
+    section processing (structure checks, `#character_N#`, atomic expansion, LoRA,
     normalisation) and are put back where they stand; an inner costume gives its
-    body alone, without the positive's `CHARACTER_N, costume` pairing. An inner
+    body alone, without the positive's `#character_N#, costume` pairing. An inner
     character never gets a generic identifier, at Save or here: plain is kept as
     written (2026-10-18). An empty inner section stays empty.
     """
@@ -432,7 +433,7 @@ def _build_plain_runtime(text, prompt_input, negative_prompt, model_family, avai
 
 
 def _render_part(text, identifiers, delimiter, available_loras):
-    """One body through the Runtime processing: CHARACTER_N, atomic wrappers,
+    """One body through the Runtime processing: #character_N#, atomic wrappers,
     LoRA extraction, normalisation onto one line. Returns (text, stack entries)."""
     text = _resolve_references(text, identifiers)
     text = _expand_atomics(text)
@@ -500,7 +501,7 @@ def block_report(result):
     """The console/status lines for a blocked run."""
     lines = ["ERROR: Server prompt output was blocked due to structural errors."]
     if result.error_kind == "unresolved_character_reference":
-        lines.append(f"Unresolved character reference: CHARACTER_{result.error_detail}")
+        lines.append(f"Unresolved character reference: #character_{result.error_detail}#")
     elif result.error_kind == "orphan_costume":
         lines.append(f"Costume without character: costume_{result.error_detail}")
     else:

@@ -21,7 +21,7 @@ import { askChoice } from "../ui/window/choice.js";
 import { setNeedsFix } from "../ui/window/needs_fix.js";
 import { familiesChanged, familyChoice, loadFamilies, onFamiliesChanged } from "./model_family_source.js";
 import {
-    applyPresetToSelector, loadSelectorProfile, saveSelectorProfile, selectorPayload,
+    applyCopiedProfile, applyPresetToSelector, loadSelectorProfile, saveSelectorProfile, selectorPayload,
     syncSizeSelectorCandidates, refreshSelectorStatus, markFamilyEdited, selectorSampling,
     undeterminedFields, clearUndeterminedField,
 } from "./selector_node.js";
@@ -29,6 +29,13 @@ import {
 const DICTIONARY = {
     en: {
         title: "Ayaori Profile Selector", target: "Target", noTarget: "(no target)", language: "Language",
+        // ほかのprofileからコピー
+        copyFind: "Copy from another profile", copyFilter: "Filter by model name", copyApply: "Copy",
+        copyNone: "No other model has a profile of this family.", copySkipped: "{n} profile(s) could not be read.",
+        copyNeedFamily: "Choose the model family first.",
+        copyConfirm: "Copy the profile settings from {model}? Unsaved changes will be overwritten.", copyOk: "Copy",
+        copyTargetChanged: "While the profile was being read, the model was changed or reloaded, the model family was changed, another workflow was opened, or the node was recreated, so the profile values were not copied. Please start over.",
+        copyListChanged: "After the list was opened, the model was changed or reloaded, or the model family was changed. Press \"Copy from another profile\" again.",
         // 孤立profileの検索と削除
         findOrphans: "Find orphan profiles", orphanCount: "Profiles without a model: {n}",
         orphanNone: "There are no profiles without a model.", orphanSkipped: "{n} folder(s) could not be read.",
@@ -74,6 +81,13 @@ const DICTIONARY = {
     },
     ja: {
         title: "Ayaori Profile Selector", target: "対象", noTarget: "（対象なし）", language: "言語",
+        // ほかのprofileからコピー
+        copyFind: "ほかのprofileからコピー", copyFilter: "modelの名前で絞り込む", copyApply: "コピー",
+        copyNone: "同じfamilyのprofileを持つほかのmodelはありません", copySkipped: "読み込めなかったprofile: {n}件",
+        copyNeedFamily: "先にmodel familyを選んでください", copyConfirm: "{model}のprofileの値をコピーしますか？未保存の変更は上書きされます。",
+        copyOk: "コピー",
+        copyTargetChanged: "profileの読込中に、モデルの変更または読み直し、model familyの変更、別のworkflowを開く操作、ノードの作り直しのいずれかが行われたため、profileの値はコピーされませんでした。最初からやり直してください。",
+        copyListChanged: "一覧を開いた後に、モデルの変更または読み直し、model familyの変更のいずれかが行われました。もう一度「ほかのprofileからコピー」を押してください。",
         // 孤立profileの検索と削除
         findOrphans: "孤立profileを検索", orphanCount: "model本体が見つからないprofile: {n}件",
         orphanNone: "model本体が見つからないprofileはありません", orphanSkipped: "読み込めなかったfolder: {n}個",
@@ -118,6 +132,12 @@ const DICTIONARY = {
     },
     "zh-CN": {
         title: "Ayaori Profile Selector", target: "对象", noTarget: "（无对象）", language: "语言",
+        // ほかのprofileからコピー
+        copyFind: "从其他profile复制", copyFilter: "按model名称筛选", copyApply: "复制", copyNone: "没有其他model拥有同一family的profile",
+        copySkipped: "有{n}个profile无法读取", copyNeedFamily: "请先选择model family",
+        copyConfirm: "要复制{model}的profile设置值吗？未保存的更改将被覆盖。", copyOk: "复制",
+        copyTargetChanged: "读取profile期间，模型被更改或重新加载、model family被更改、打开了其他workflow，或节点被重新创建，因此未复制profile的值。请从头再试。",
+        copyListChanged: "打开列表后，模型被更改或重新加载，或model family被更改。请再次点击「从其他profile复制」。",
         // 孤立profileの検索と削除
         findOrphans: "查找孤立profile", orphanCount: "缺少model文件的profile：{n}个", orphanNone: "没有缺少model文件的profile",
         orphanSkipped: "有{n}个folder无法读取", orphanDelete: "删除所选", orphanDeleteOk: "删除",
@@ -158,6 +178,12 @@ const DICTIONARY = {
     },
     "zh-TW": {
         title: "Ayaori Profile Selector", target: "對象", noTarget: "（無對象）", language: "語言",
+        // ほかのprofileからコピー
+        copyFind: "從其他profile複製", copyFilter: "依model名稱篩選", copyApply: "複製", copyNone: "沒有其他model擁有同一family的profile",
+        copySkipped: "有{n}個profile無法讀取", copyNeedFamily: "請先選擇model family",
+        copyConfirm: "要複製{model}的profile設定值嗎？未儲存的變更將被覆寫。", copyOk: "複製",
+        copyTargetChanged: "讀取profile期間，模型被變更或重新載入、model family被變更、開啟了其他workflow，或節點被重新建立，因此未複製profile的值。請從頭再試一次。",
+        copyListChanged: "開啟清單後，模型被變更或重新載入，或model family被變更。請再次點擊「從其他profile複製」。",
         // 孤立profileの検索と削除
         findOrphans: "尋找孤立profile", orphanCount: "缺少model檔案的profile：{n}個", orphanNone: "沒有缺少model檔案的profile",
         orphanSkipped: "有{n}個folder無法讀取", orphanDelete: "刪除所選", orphanDeleteOk: "刪除",
@@ -1160,6 +1186,8 @@ export function createSelectorWindow(deps) {
         findButton.style.marginLeft = "auto";
         findButton.addEventListener("click", () => {
             orphanState.result = null;
+            // ほかのprofileからコピーの欄とは同時に開かない
+            if (copyState.open) { copyState.open = false; copyFill?.(); }
             searchOrphans();
         });
 
@@ -1214,6 +1242,167 @@ export function createSelectorWindow(deps) {
         return { findButton, orphanBox };
     }
 
+    // ── ほかのprofileからコピー ──
+
+    // 欄の状態はウインドウが持つ（孤立profileの検索と同じ。閉じたら初めから）。kind は欄に出す物:
+    // "need"（familyを選ぶ案内）、"wait"（一覧の応答待ち）、"error"（一覧の失敗）、"list"（一覧）。
+    // requestedFor は一覧の要求を出した時の対象、listedFor は一覧を出した時の対象。コピーはこれと今の対象が
+    // 同じ時だけ行う。copyNumber は確定したコピーの番号。続けてコピーした時に、最後のコピーの応答だけを当てるために使う
+    const freshCopyState = () => ({ open: false, kind: null, data: null, error: "", selected: null, filter: "",
+                                    copyError: "", requestedFor: null, listedFor: null, copyNumber: 0 });
+    let copyState = freshCopyState();
+    let copyFill = null;
+    const familyOf = node => String(value(node, "model_family") || "").trim();
+    // 応答を待つ間に、workflow・ノードの実体・model・model family・読込の番号のどれかが変わったら、
+    // 遅れて届いた応答を当てない（プリセットの読込と同じ確かめ方に model family を足した）。
+    // ノードそのものも覚えて比べる。model・family・読込の番号が同じ別の Selector と区別するため
+    const copyTarget = (node, bound) => ({ node, bound, ckpt: value(node, "ckpt_name"), family: familyOf(node),
+                                           loadNumber: node.ayaoriLoadNumber || 0 });
+    const sameCopyTarget = (node, sent) => node === sent.node && originNode(node, sent.bound) === node
+        && value(node, "ckpt_name") === sent.ckpt && familyOf(node) === sent.family
+        && (node.ayaoriLoadNumber || 0) === sent.loadNumber;
+
+    async function searchCopies(node, bound) {
+        const state = copyState;
+        Object.assign(state, { open: true, kind: "wait", data: null, error: "", selected: null, copyError: "",
+                               requestedFor: null, listedFor: null });
+        if (orphanState.open) { orphanState.open = false; orphanFill?.(); }
+        const sent = copyTarget(node, bound);
+        state.requestedFor = sent;
+        // family が決まっていない時は一覧を取りに行かない。登録に無い名前は backend の答えで同じ案内にする
+        if (!sent.family || sent.family.toLowerCase() === "unknown") { state.kind = "need"; copyFill?.(); return; }
+        copyFill?.();
+        let data;
+        try {
+            data = await requestJson(`/ayaori/list_profiles?model_family=${encodeURIComponent(sent.family)}`);
+        } catch (err) {
+            data = { status: "error", message: String(err) };
+        }
+        if (state !== copyState) return;
+        // 送った後に対象が変わった一覧は出さない（今のmodelやfamilyの一覧ではないため）。欄を閉じ、押し直してもらう
+        if (!sameCopyTarget(node, sent)) { state.open = false; copyFill?.(); return; }
+        if (data?.error_kind === "unsupported_model_family") state.kind = "need";
+        else if (data?.status !== "success") { state.kind = "error"; state.error = answerText(data); }
+        else { state.kind = "list"; state.data = data; state.listedFor = sent; }
+        copyFill?.();
+    }
+
+    async function copySelected(doc, t, node, applyButton) {
+        const state = copyState;
+        const model = state.selected;
+        if (!model || !state.listedFor) return;
+        // 一覧は開いた時の model と family で作ったので、どちらかが変わっていたら（読み直しを含む）確認を出さずに止める。
+        // 今の model 自身が一覧に残ったままコピーされ、未保存の値が保存済みの値で上書きされないように
+        if (!sameCopyTarget(node, state.listedFor)) {
+            state.copyError = t("copyListChanged");
+            copyFill?.();
+            return;
+        }
+        // 未保存の編集を上書きするので確かめる（既定はキャンセル）
+        if (!await ask(doc, t, applyButton, t("copyConfirm", { model }), t("copyOk"))) return;
+        if (state !== copyState) return;
+        // 確認を出している間はいくらでも待てるので、その間に対象が変わっていないかを確定の時にも確かめる
+        if (!sameCopyTarget(node, state.listedFor)) {
+            state.copyError = t("copyListChanged");
+            copyFill?.();
+            return;
+        }
+        const sent = copyTarget(node, state.listedFor.bound);
+        const number = ++state.copyNumber;
+        let data;
+        try {
+            data = await requestJson(`/ayaori/read_profile?ckpt_name=${encodeURIComponent(model)}`
+                                     + `&model_family=${encodeURIComponent(sent.family)}`);
+        } catch (err) {
+            data = { status: "error", message: String(err) };
+        }
+        if (state !== copyState) return;
+        // 後から確定したコピーがあれば、この応答は当てない（後のコピーの値を前の値で戻さないため）
+        if (number !== state.copyNumber) return;
+        // 照合は応答の成否より前に行う。古い応答は欄・status・previewのどれも変えない
+        if (!sameCopyTarget(node, sent)) { state.copyError = t("copyTargetChanged"); copyFill?.(); return; }
+        if (data?.status !== "success" || !data.data) { state.copyError = answerText(data); copyFill?.(); return; }
+        state.copyError = "";
+        applyCopiedProfile(node, model, data.data);
+        copyFill?.();
+        runSyncs();
+    }
+
+    function renderCopySearch(doc, t, node, bound) {
+        // 枠と行の見た目は孤立profileの検索の欄と同じ。行はプリセットの一覧と同じ選び方
+        const box = mark(el(doc, "div", { className: "ayaori-sw-orphans" }), "copy_box");
+        const findButton = mark(el(doc, "button", { text: t("copyFind") }), "copy_find");
+        findButton.addEventListener("click", () => searchCopies(node, bound));
+
+        function fill() {
+            clear(box);
+            const state = copyState;
+            box.hidden = !state.open;
+            if (!state.open) return;
+            const applyButton = mark(el(doc, "button", { text: t("copyApply") }), "copy_apply");
+            applyButton.disabled = !state.selected;
+            applyButton.addEventListener("click", () => copySelected(doc, t, node, applyButton));
+            const closeButton = mark(el(doc, "button", { text: t("close") }), "copy_close");
+            closeButton.addEventListener("click", () => {
+                state.open = false;
+                fill();
+            });
+            if (state.kind === "need") {
+                box.appendChild(mark(el(doc, "div", { text: t("copyNeedFamily") }), "copy_need_family"));
+            } else if (state.kind === "error") {
+                box.appendChild(mark(el(doc, "div", { text: state.error }), "copy_error"));
+            } else if (state.kind === "list") {
+                // 今のmodelはコピー元にならないので出さない
+                const items = (state.data.items || []).filter(item => item !== state.listedFor.ckpt);
+                const filter = mark(el(doc, "input"), "copy_filter");
+                filter.type = "text";
+                filter.placeholder = t("copyFilter");
+                filter.value = state.filter;
+                box.appendChild(el(doc, "div", { className: "ayaori-sw-bar", children: [filter] }));
+                if (!items.length) box.appendChild(mark(el(doc, "div", { text: t("copyNone") }), "copy_none"));
+                const list = el(doc, "div", { className: "ayaori-sw-items" });
+                const rows = [];
+                const showSelected = () => {
+                    for (const row of rows) {
+                        const chosen = row.getAttribute("data-ckpt") === state.selected;
+                        row.className = chosen ? "ayaori-sw-item ayaori-selected" : "ayaori-sw-item";
+                        row.setAttribute("data-selected", chosen ? "true" : "false");
+                    }
+                    applyButton.disabled = !state.selected;
+                };
+                for (const item of items) {
+                    const row = mark(el(doc, "div", { className: "ayaori-sw-item", text: item }), "copy_item");
+                    row.setAttribute("data-ckpt", item);
+                    row.addEventListener("click", () => {
+                        state.selected = item;
+                        showSelected();
+                    });
+                    rows.push(row);
+                    list.appendChild(row);
+                }
+                // 名前に入力した文字を含む行だけを出す（大文字・小文字は区別しない）
+                const applyFilter = () => {
+                    state.filter = filter.value;
+                    const key = state.filter.toLowerCase();
+                    for (const row of rows) row.hidden = key !== "" && !row.getAttribute("data-ckpt").toLowerCase().includes(key);
+                };
+                filter.addEventListener("input", applyFilter);
+                showSelected();
+                applyFilter();
+                if (items.length) box.appendChild(list);
+                if (state.data.skipped) {
+                    box.appendChild(mark(el(doc, "div", { text: t("copySkipped", { n: state.data.skipped }) }), "copy_skipped"));
+                }
+                if (state.copyError) box.appendChild(mark(el(doc, "div", { text: state.copyError }), "copy_error"));
+            }
+            box.appendChild(el(doc, "div", { className: "ayaori-sw-bar", children: [applyButton, closeButton] }));
+        }
+
+        copyFill = fill;
+        fill();
+        return { copyButton: findButton, copyBox: box };
+    }
+
     function renderProfileTab(doc, t, body, node) {
         const saveButton = mark(el(doc, "button", { text: t("save") }), "save_profile");
         saveButton.addEventListener("click", async () => {
@@ -1226,8 +1415,10 @@ export function createSelectorWindow(deps) {
             runSyncs();
         });
         const { findButton, orphanBox } = renderOrphanSearch(doc, t);
-        body.appendChild(el(doc, "div", { className: "ayaori-sw-bar", children: [saveButton, reloadButton, findButton] }));
+        const { copyButton, copyBox } = renderCopySearch(doc, t, node, workflowMark());
+        body.appendChild(el(doc, "div", { className: "ayaori-sw-bar", children: [saveButton, reloadButton, copyButton, findButton] }));
         body.appendChild(orphanBox);
+        body.appendChild(copyBox);
         body.appendChild(renderStatus(doc, t, node));
         body.appendChild(renderThumbnail(doc, node));
         body.appendChild(renderSetSelect(doc, t, node));
@@ -1433,6 +1624,13 @@ export function createSelectorWindow(deps) {
         syncs = [];
         refillFamily = null;
         generation += 1;
+        // 描き直した時（対象の切替え・tab・言語）に、一覧を開いた時か一覧の要求を出した時と対象が違えば、
+        // ほかのprofileからコピーの欄の状態を初めからにする。別の Selector へ前の一覧を持ち越すと、その Selector の
+        // model 自身がコピー元に残るため。状態を作り直すので、前の対象の一覧やコピー元の応答が遅れて届いても当てない。
+        // どの tab を描く時も、対象が無くなった時も同じにするため、tab に分かれる前に行う。
+        // 描き直さずに対象が変わった時は、コピーを押した時と確定した時の照合で止めて文を出す
+        const heldFor = copyState.listedFor || copyState.requestedFor;
+        if (heldFor && !(target && sameCopyTarget(target, heldFor))) copyState = freshCopyState();
         if (!target) {
             body.appendChild(mark(el(doc, "p", { text: t("noNode") }), "no_target"));
             return;
@@ -1486,6 +1684,8 @@ export function createSelectorWindow(deps) {
         generation += 1;
         orphanState = freshOrphanState();
         orphanFill = null;
+        copyState = freshCopyState();
+        copyFill = null;
     }
 
     function close() {

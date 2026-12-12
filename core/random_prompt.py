@@ -25,6 +25,10 @@ LAYER_1 = "Folder layer 1"
 LAYER_2 = "Folder layer 2"
 LAYER_3 = "Folder layer 3"
 
+# Random_Prompt_rating: `All` takes every rating, the others only prompts saved with that rating.
+RATING_ALL = "All"
+RATING_CHOICES = [RATING_ALL, "sfw", "nsfw"]
+
 
 class RandomSelection:
     def __init__(self):
@@ -37,6 +41,8 @@ class RandomSelection:
         # Valid but saved for another model family. Counted apart from the
         # broken ones - nothing is wrong with these files, they are just not for this run.
         self.family_mismatch_candidates = []   # [relative_path]
+        # Valid and for this family, but saved with another rating than the one asked for.
+        self.rating_mismatch_candidates = []   # [relative_path]
         self.valid_candidate_count = 0
         self.warning_kind = None
 
@@ -110,7 +116,7 @@ def _unusable_reason(document, sections):
     return None
 
 
-def select(store, mode, layers, seed, model_family=None):
+def select(store, mode, layers, seed, model_family=None, content_rating=RATING_ALL):
     """Choose one validated candidate deterministically.
 
     Candidates are ordered by canonical relative path and validated with the
@@ -120,7 +126,10 @@ def select(store, mode, layers, seed, model_family=None):
     candidate set and seed always select the same relative path.
 
     With `model_family`, a valid candidate saved for a different family is
-    excluded as well and reported in `family_mismatch_candidates`.
+    excluded as well and reported in `family_mismatch_candidates`. With a
+    `content_rating` other than `All`, a candidate saved with another rating is
+    excluded and reported in `rating_mismatch_candidates`; one already excluded
+    for its family is counted there only.
     """
     selection = RandomSelection()
     if mode == OFF:
@@ -136,6 +145,7 @@ def select(store, mode, layers, seed, model_family=None):
         valid = []
         invalid = []
         mismatched = []
+        rating_mismatched = []
         for path in _candidates_in(store, directory):
             rel = store.relative_path(path)
             try:
@@ -150,6 +160,9 @@ def select(store, mode, layers, seed, model_family=None):
             if model_family is not None and find_family(families, document.get("model_family")) is not wanted:
                 mismatched.append(rel)
                 continue
+            if content_rating != RATING_ALL and document.get("content_rating") != content_rating:
+                rating_mismatched.append(rel)
+                continue
             reason = _unusable_reason(
                 document, {name: value["text"] for name, value in result.sections.items()})
             if reason:
@@ -162,10 +175,12 @@ def select(store, mode, layers, seed, model_family=None):
             # fallback chain continues.
             selection.invalid_candidates = invalid
             selection.family_mismatch_candidates = mismatched
+            selection.rating_mismatch_candidates = rating_mismatched
             continue
 
         selection.invalid_candidates = invalid
         selection.family_mismatch_candidates = mismatched
+        selection.rating_mismatch_candidates = rating_mismatched
         selection.valid_candidate_count = len(valid)
         rng = random.Random(seed ^ SEED_DECORRELATION_XOR)
         rel, path, document, result = rng.choice(valid)

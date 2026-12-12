@@ -350,6 +350,7 @@ const TEXT = {
     en: {
         saveQuestion: "Save the current profile settings?",
         presetLoaded: "⚠️ Loaded preset {set}/{pattern}",
+        profileCopied: "Copied from {model} (not saved)",
         profileLoaded: "✅ Loaded: {file}",
         sidecarLoaded: "✅ Loaded from sidecar JSON",
         notApplied: "❌ Not applied: {file} does not match this model",
@@ -370,6 +371,7 @@ const TEXT = {
     ja: {
         saveQuestion: "今のプロファイルの設定を保存しますか？",
         presetLoaded: "⚠️ プリセットを読み込みました: {set}/{pattern}",
+        profileCopied: "{model}からコピーしました（未保存）",
         profileLoaded: "✅ 読み込みました: {file}",
         sidecarLoaded: "✅ sidecar JSONから読み込みました",
         notApplied: "❌ 適用しませんでした: {file} はこのモデルと合いません",
@@ -391,6 +393,7 @@ const TEXT = {
     "zh-CN": {
         saveQuestion: "要保存当前配置吗？",
         presetLoaded: "⚠️ 已加载预设：{set}/{pattern}",
+        profileCopied: "已从{model}复制（未保存）",
         profileLoaded: "✅ 已加载：{file}",
         sidecarLoaded: "✅ 已从sidecar JSON加载",
         notApplied: "❌ 未应用：{file} 与此模型不匹配",
@@ -411,6 +414,7 @@ const TEXT = {
     "zh-TW": {
         saveQuestion: "要儲存目前的設定檔嗎？",
         presetLoaded: "⚠️ 已載入預設：{set}/{pattern}",
+        profileCopied: "已從{model}複製（未儲存）",
         profileLoaded: "✅ 已載入：{file}",
         sidecarLoaded: "✅ 已從sidecar JSON載入",
         notApplied: "❌ 未套用：{file} 與此模型不符",
@@ -553,6 +557,30 @@ export function applyPresetToSelector(node, presetSet, pattern, data, deps = {})
     applyProfileData(node, applied);
     setSelectorStatus(node, nodeText(TEXT, "presetLoaded", { set: presetSet, pattern }));
     previewOnManagers(node, shown, `preset ${presetSet}/${pattern}`, setTimer);
+    syncSizeSelectorCandidates(node);
+    graphOf(node)?.setDirtyCanvas?.(true, false);
+}
+
+// ほかのmodelのprofileの値を当てる（ウインドウの「ほかのprofileからコピー」）。プリセットの読込と同じく、
+// サンプリングの方式の区画は今の値のまま。memo も元のmodel専用の書込みが紛れないよう今の値のまま。
+// ckpt_name・preset_set・未確定の印と判定の結果は applyProfileData が当てない。保存はしない
+export function applyCopiedProfile(node, model, data, deps = {}) {
+    const setTimer = deps.setTimeout || ((fn, ms) => setTimeout(fn, ms));
+    const applied = { ...(data || {}) };
+    const shown = { ...(data || {}) };
+    for (const name of [...MODEL_SAMPLING_FIELDS, "memo"]) {
+        delete applied[name];
+        const widget = findWidget(node, name);
+        if (widget) shown[name] = widget.value;
+    }
+    applyProfileData(node, applied);
+    // applyProfileData は空の target_resolutions を当てないので、コピー元の空はここで書く
+    if ("target_resolutions" in applied) {
+        const widget = findWidget(node, "target_resolutions");
+        if (widget) widget.value = applied.target_resolutions;
+    }
+    setSelectorStatus(node, nodeText(TEXT, "profileCopied", { model }));
+    previewOnManagers(node, shown, `copy ${model}`, setTimer);
     syncSizeSelectorCandidates(node);
     graphOf(node)?.setDirtyCanvas?.(true, false);
 }

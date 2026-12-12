@@ -62,6 +62,7 @@ When you choose a model that has no profile of its own in Ayaori Profile Selecto
 - A preset name is a regular expression matched against the model name (including the folder). Upper and lower case are not distinguished. For example, a preset named `anima` matches every model whose name contains `anima`
 - The presets are checked from the top of the preset set, and the first one that matches is applied
 - In the "Presets" tab, you can save the current values as a preset and load a saved preset
+- When you add a model of the same family, such as another version, you can copy the values of the original model's profile with "Copy from another profile" on the "Profile" tab. `ckpt_name`, the model sampling settings and `memo` are not copied. Copying alone does not save anything, so check the values and then press "Save"
 
 ### Ayaori Size Selector
 
@@ -131,6 +132,7 @@ Ayaori Profile Selectorで個別のprofileの無いmodelを選んだ際は、現
 - プリセット名は、model名（folderを含む）に当てる正規表現です。大文字と小文字は区別しません。例えば`anima`という名前のプリセットは、名前に`anima`を含む全てのmodelが該当します
 - プリセット集の上から順に照合し、最初に該当したプリセットが適用されます
 - 「プリセット」tabで、現在の値をプリセットとして保存したり、保存されたプリセットを読み込むことができます
+- バージョン違いなど、同じ family のmodelを足した時は、「プロファイル」tabの「ほかのprofileからコピー」で、元のmodelのprofileの値をコピーできます。`ckpt_name`、サンプリングの方式の設定項目、`memo` はコピーしません。コピーしただけでは保存されないので、値を確かめてから「保存」を押してください
 
 ### Ayaori Size Selectorとの関係
 
@@ -199,6 +201,7 @@ Ayaori Profile Selector只记录设置值，不加载model。请在各Loader节�
 - 预设名是匹配model名（包括folder）的正则表达式。不区分大小写。例如名为`anima`的预设，适用于名称中包含`anima`的所有model
 - 从预设集的上方依次对照，应用最先匹配的预设
 - 在「预设」tab中，可以将当前的值保存为预设，或加载已保存的预设
+- 添加同一family的model（例如其他版本）时，可以在「配置」tab中点击「从其他profile复制」，复制原model的profile设置值。`ckpt_name`、模型采样的设置项和`memo`不会被复制。仅复制不会保存，请确认值后点击「保存」
 
 ### 与Ayaori Size Selector的关系
 
@@ -267,6 +270,7 @@ Ayaori Profile Selector只記錄設定值，不載入model。請在各Loader節�
 - 預設名稱是比對model名稱（包括folder）的正規表示式。不區分大小寫。例如名為`anima`的預設，適用於名稱中包含`anima`的所有model
 - 從預設集的上方依序比對，套用最先符合的預設
 - 在「預設」tab中，可以將目前的值儲存為預設，或載入已儲存的預設
+- 新增同一family的model（例如其他版本）時，可以在「設定檔」tab中點擊「從其他profile複製」，複製原model的profile設定值。`ckpt_name`、模型取樣的設定項目和`memo`不會被複製。僅複製不會儲存，請確認值後點擊「儲存」
 
 ### 與Ayaori Size Selector的關係
 

@@ -104,3 +104,29 @@ def get_sidecar_json_path(ckpt_path):
     if not full_ckpt_path:
         return ""
     return safe_paths.sidecar_path_for_model(full_ckpt_path)
+
+
+def selector_model_names():
+    """The model names the Selector's `ckpt_name` offers, sorted.
+
+    The profile copy list is built from the same names, so a model that can be
+    chosen in the Selector is never missing from it.
+    """
+    names = []
+    for cat in ["checkpoints", "diffusion_models", "unet"]:
+        try:
+            names.extend(folder_paths.get_filename_list(cat))
+        except Exception:  # noqa: BLE001 - an unknown category lists nothing
+            pass
+
+    # get_filename_list does not know .gguf. Add the .gguf files under the same
+    # registered roots instead of guessing sibling folders (DiffusionModels etc.) by name.
+    for model_root in safe_paths.model_roots():
+        if not os.path.isdir(model_root):
+            continue
+        for root, dirs, files in os.walk(model_root):
+            for file in files:
+                if file.lower().endswith(".gguf"):
+                    names.append(os.path.relpath(os.path.join(root, file), model_root))
+
+    return sorted(set(names))

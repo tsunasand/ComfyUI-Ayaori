@@ -93,7 +93,7 @@ If you are not sure which section to use, see the examples below. When a charact
 ### Characters and costumes
 
 - Writing `<character_1:alice>` in `character_1` makes the character's name `alice`. Use the same number for the section and `<…>`, and write only one name or trigger word inside. Write features such as hair color outside `<…>`, and tags for the number of people (such as `1girl`) in `composition`
-- To refer to a character from another section, write `CHARACTER_1` with the same number. For example, `CHARACTER_1 waving` in `gestures` becomes `alice waving` at generation
+- To refer to a character from another section, use the character's number and put a `#` at each end of the reference, as in `#character_1#`. For example, `#character_1# waving` in `gestures` becomes `alice waving` during generation
 - If you omit the name or trigger word, a single character section gets `the character`. If there are several character sections, their numbers determine the names, such as `the first character` and `the second character`. After saving, you can see the automatically added names in `Prompt`.
 - Write the costume of `character_1` in `costume_1`. If the character's name is `alice`, the prompt used for generation joins the name and the costume as `alice, black hoodie`. A costume name or trigger word can be given with `<costume_1:name>`
 - The shared `costume` is used for characters whose costume is not given individually. A shared costume name can be given with `<costume:name>`
@@ -155,7 +155,7 @@ When writing in `Prompt` causes an error, see the table below. Errors and warnin
 | A section was written inside another section, or, in a prompt not enclosed as a whole, a character or costume section with the same name was written twice | Cannot be saved | Close a section before writing the next. In a prompt not enclosed as a whole, merge sections with the same name into one |
 | `<character_N:…>` has the wrong section number, appears twice in the same section, or appears outside a `character_N` section (the same rules apply to `<costume_N:…>`) | Can be saved with a warning | Write only one, with the same number, in the matching section |
 | A character or costume name is empty, or contains a comma, line break, `<` or `>` | Can be saved with a warning | Write one name or trigger word inside `<…>` |
-| `CHARACTER_2` or `[costume_2]:` was written, but there is no `[character_2]:` section | Can be saved with a warning | Add `character_2`, or correct the number of the character referred to |
+| `#character_2#` or `[costume_2]:` was written, but there is no `[character_2]:` section | Can be saved with a warning | Add `character_2`, or correct the number of the character referred to |
 | All sections are empty | Can be saved with a warning | Write text in at least one section |
 
 ### prompt_input and Ayaori List Extractor
@@ -174,7 +174,7 @@ When writing in `Prompt` causes an error, see the table below. Errors and warnin
 - Only prompts saved under the active `Model family` are eligible. If Ayaori Profile Selector is connected through `ayaori_profile_config`, the search uses the family from Ayaori Profile Selector.
 - Switching to a setting other than `Off` empties `Prompt` and `Negative Prompt`. If there are unsaved changes, you are asked before switching
 - If `Negative Prompt` is empty, the node uses the `Negative Prompt` from the selected saved prompt, even if you've entered text in `Prompt`.
-- The `sfw` or `nsfw` value of `Content rating` is recorded when you save. Random_Prompt does not filter by this value, so `nsfw` prompts can still be candidates when `sfw` is selected. To keep them separate, for example, save them under separate top-level folders such as `sfw/` and `nsfw/`, and choose `Folder layer 1`.
+- Use `Random_Prompt_rating` on the node to narrow the candidates. `All` does not filter by rating, `sfw` uses only prompts saved as `sfw`, and `nsfw` uses only prompts saved as `nsfw`. A saved prompt's rating is the `Content rating` value at the time you saved it
 - The chosen prompt is used only for that generation, and what `Prompt` shows does not change. Empty prompts and prompts that cannot run because of mistakes in writing are not candidates. If `Prompt` is empty and there is no candidate, the run stops
 
 ### Saving and loading
@@ -280,7 +280,7 @@ promptをそのまま使う場合は、`[section]:` と末尾の `[/]` で全体
 ### 人物と衣装
 
 - `character_1` に `<character_1:alice>` と書くと、その人物の名前は `alice` になります。セクションと `<…>` の番号をそろえ、中には名前か trigger word を1つだけ書いてください。髪の色などの特徴は `<…>` の外に、人数の tag（`1girl` など）は `composition` に書きます
-- ほかのセクションから人物を指すときは、同じ番号で `CHARACTER_1` のように書きます。たとえば `gestures` に `CHARACTER_1 waving` と書くと、生成時には `alice waving` になります
+- ほかのセクションから人物を指すときは、同じ番号の `character_1` の前後を `#` で囲み、`#character_1#` のように書きます。たとえば `gestures` に `#character_1# waving` と書くと、生成時には `alice waving` になります
 - 名前や trigger word の指定を省くと、人物セクションが1つなら `the character`、複数なら番号に応じて `the first character`、`the second character` などが入ります。保存後は、補われた名前も `Prompt` で確認できます
 - `costume_1` には `character_1` の衣装を書きます。人物名が `alice` なら、生成に使うpromptでは `alice, black hoodie` のように人物名と衣装がつながります。衣装の名前や trigger word は `<costume_1:名前>` で指定できます
 - 個別の衣装を指定していない人物には、共通の `costume` が適用されます。共通の衣装名は `<costume:名前>` で指定できます
@@ -342,7 +342,7 @@ standing, smile
 | セクションの中に別のセクションを書いた。または、全体を囲まないpromptで、同じ名前の人物・衣装のセクションを2回書いた | 保存できません | セクションを閉じてから次のセクションを書きます。全体を囲まないpromptでは、同じ名前のセクションを1つにまとめます |
 | `<character_N:…>` の番号がセクションと違う、同じセクションに2つ書いた、または `character_N` 以外に書いた（`<costume_N:…>` も同じ） | 警告付きで保存できます | 対応するセクションに、同じ番号で1つだけ書きます |
 | 人物名・衣装名が空、または名前にカンマ・改行・`<`・`>` が入っている | 警告付きで保存できます | `<…>` の中には名前か trigger word を1つ書きます |
-| `CHARACTER_2` や `[costume_2]:` を書いたのに、`[character_2]:` のセクションがない | 警告付きで保存できます | `character_2` を用意するか、参照する人物の番号を直します |
+| `#character_2#` や `[costume_2]:` を書いたのに、`[character_2]:` のセクションがない | 警告付きで保存できます | `character_2` を用意するか、参照する人物の番号を直します |
 | セクションをすべて空にした | 警告付きで保存できます | 少なくとも1つのセクションに本文を書きます |
 
 ### prompt_input と Ayaori List Extractor
@@ -361,7 +361,7 @@ standing, smile
 - 現在使っている `Model family` と同じ family で保存したpromptが候補になります。Ayaori Profile Selector の `ayaori_profile_config` をつないでいる場合は、Ayaori Profile Selector 側の family で探します
 - `Off` 以外の設定に切り替えると、`Prompt` と `Negative Prompt` が空になります。未保存の変更があれば、切り替える前に確認が出ます
 - `Negative Prompt` が空なら、選ばれたpromptの `Negative Prompt` を使います。`Prompt` に手入力した内容がある場合も同じです
-- `Content rating` の `sfw`／`nsfw` は保存時に記録されます。Random_Prompt はこの値で候補を絞らないため、`sfw` に設定していても `nsfw` のpromptが候補に入ります。候補を分けるには、たとえば第一階層のfolderを `sfw/` と `nsfw/` に分け、`Folder layer 1` を選びます
+- ノードの `Random_Prompt_rating` で候補を絞れます。`All` はratingで絞らず、`sfw` は `sfw` で保存したpromptだけ、`nsfw` は `nsfw` で保存したpromptだけが候補になります。保存したpromptのratingは、保存するときの `Content rating` の値です
 - 選ばれたpromptはその回の生成にだけ使われ、`Prompt` の表示は変わりません。空のpromptや、書き方の間違いで実行できないpromptは候補に入りません。`Prompt` が空で候補が1つもないと、実行が止まります
 
 ### 保存と読込
@@ -467,7 +467,7 @@ section的开始标签、正文和`[/]`，可以分别写在不同的行，也�
 ### 人物和服装
 
 - 在`character_1`中写`<character_1:alice>`，该人物的名字就是`alice`。section和`<…>`的编号要一致，里面只写一个名字或trigger word。发色等特征写在`<…>`之外，人数的tag（`1girl`等）写在`composition`中
-- 要从其他section指代人物时，用相同编号写成`CHARACTER_1`。例如在`gestures`中写`CHARACTER_1 waving`，生成时会变成`alice waving`
+- 要从其他section指代人物时，使用该人物的编号，在`character_N`前后各加一个`#`，例如`#character_1#`。在`gestures`中写`#character_1# waving`，生成时会变成`alice waving`
 - 省略名字或trigger word时，如果只有一个人物section，就填入`the character`；如果有多个，则按各section的编号填入`the first character`、`the second character`等。保存后，可以在`Prompt`中看到自动填入的名字。
 - 在`costume_1`中写`character_1`的服装。人物名是`alice`时，生成用的prompt中会像`alice, black hoodie`这样把人物名和服装连在一起。服装的名称或trigger word可以用`<costume_1:名称>`指定
 - 没有单独指定服装的人物，会使用共通的`costume`。共通服装的名称可以用`<costume:名称>`指定
@@ -529,7 +529,7 @@ standing, smile
 | 在section中写了其他section。或者在没有包围整体的prompt中，把同名的人物・服装section写了两次 | 无法保存 | 关闭section后再写下一个section。在没有包围整体的prompt中，把同名的section合并为一个 |
 | `<character_N:…>`的编号与所在section的编号不一致、在同一section中出现两次，或写在`character_N`以外的section中（`<costume_N:…>`同理） | 可以带警告保存 | 在对应的section中，用相同编号只写一个 |
 | 人物名・服装名为空，或名字中含有逗号・换行・`<`・`>` | 可以带警告保存 | `<…>`中只写一个名字或trigger word |
-| 写了`CHARACTER_2`或`[costume_2]:`，却没有`[character_2]:`的section | 可以带警告保存 | 准备`character_2`，或修改所指人物的编号 |
+| 写了`#character_2#`或`[costume_2]:`，却没有`[character_2]:`的section | 可以带警告保存 | 准备`character_2`，或修改所指人物的编号 |
 | 所有section都为空 | 可以带警告保存 | 至少在一个section中写正文 |
 
 ### prompt_input和Ayaori List Extractor
@@ -548,7 +548,7 @@ standing, smile
 - 只有保存时的family与当前`Model family`一致的prompt才会进入候选列表。如果接了Ayaori Profile Selector的`ayaori_profile_config`，就用Ayaori Profile Selector提供的family来查找。
 - 切换为`Off`以外的设置时，`Prompt`和`Negative Prompt`会变为空。有未保存的修改时，切换前会出现确认
 - `Negative Prompt`为空时，使用选中的prompt的`Negative Prompt`。`Prompt`中有手动输入的内容时也一样
-- `Content rating`的`sfw`／`nsfw`在保存时记录。Random_Prompt不按这个值筛选候选，所以即使设为`sfw`，`nsfw`的prompt也会成为候选。要区分候选，例如把第一层的folder分成`sfw/`和`nsfw/`，并选择`Folder layer 1`
+- 可以用节点上的`Random_Prompt_rating`筛选候选。`All`不按rating筛选，`sfw`只把以`sfw`保存的prompt作为候选，`nsfw`只把以`nsfw`保存的prompt作为候选。已保存prompt的rating，是保存时`Content rating`的值
 - 选中的prompt只用于该次生成，`Prompt`的显示不会改变。空的prompt，以及因写法错误而无法运行的prompt不会成为候选。`Prompt`为空且没有任何候选时，运行会停止
 
 ### 保存和加载
@@ -654,7 +654,7 @@ section的開始標籤、內文和`[/]`，可以分別寫在不同的行，也�
 ### 人物和服裝
 
 - 在`character_1`中寫`<character_1:alice>`，該人物的名字就是`alice`。section和`<…>`的編號要一致，裡面只寫一個名字或trigger word。髮色等特徵寫在`<…>`之外，人數的tag（`1girl`等）寫在`composition`中
-- 要從其他section指稱人物時，用相同編號寫成`CHARACTER_1`。例如在`gestures`中寫`CHARACTER_1 waving`，產生時會變成`alice waving`
+- 要從其他section指稱人物時，使用該人物的編號，在`character_N`前後各加一個`#`，例如`#character_1#`。在`gestures`中寫`#character_1# waving`，產生時會變成`alice waving`
 - 如果省略名字或trigger word，只有一個人物section時會填入`the character`；有多個人物section時，則依各section的編號填入`the first character`、`the second character`等。儲存後，可在`Prompt`中看到自動填入的名字。
 - 在`costume_1`中寫`character_1`的服裝。人物名是`alice`時，產生用的prompt中會像`alice, black hoodie`這樣把人物名和服裝連在一起。服裝的名稱或trigger word可以用`<costume_1:名稱>`指定
 - 沒有個別指定服裝的人物，會使用共通的`costume`。共通服裝的名稱可以用`<costume:名稱>`指定
@@ -716,7 +716,7 @@ standing, smile
 | 在section中寫了其他section。或者在沒有包圍整體的prompt中，把同名的人物・服裝section寫了兩次 | 無法儲存 | 關閉section後再寫下一個section。在沒有包圍整體的prompt中，把同名的section合併為一個 |
 | `<character_N:…>`的編號與所在section的編號不同、在同一個section寫了兩次，或寫在`character_N`以外的section（`<costume_N:…>`也一樣） | 可以帶警告儲存 | 在對應的section中，用相同編號只寫一個 |
 | 人物名・服裝名為空，或名字中含有逗號・換行・`<`・`>` | 可以帶警告儲存 | `<…>`中只寫一個名字或trigger word |
-| 寫了`CHARACTER_2`或`[costume_2]:`，卻沒有`[character_2]:`的section | 可以帶警告儲存 | 準備`character_2`，或修改所指人物的編號 |
+| 寫了`#character_2#`或`[costume_2]:`，卻沒有`[character_2]:`的section | 可以帶警告儲存 | 準備`character_2`，或修改所指人物的編號 |
 | 所有section都為空 | 可以帶警告儲存 | 至少在一個section中寫內文 |
 
 ### prompt_input和Ayaori List Extractor
@@ -735,7 +735,7 @@ standing, smile
 - 只有儲存時的family與目前的`Model family`相同，prompt才會列入候選清單。若接了Ayaori Profile Selector的`ayaori_profile_config`，就依Ayaori Profile Selector提供的family搜尋。
 - 切換為`Off`以外的設定時，`Prompt`和`Negative Prompt`會變為空。有未儲存的修改時，切換前會出現確認
 - `Negative Prompt`為空時，使用選中的prompt的`Negative Prompt`。`Prompt`中有手動輸入的內容時也一樣
-- `Content rating`的`sfw`／`nsfw`在儲存時記錄。Random_Prompt不依這個值篩選候選，所以即使設為`sfw`，`nsfw`的prompt也會成為候選。要區分候選，例如把第一層的folder分成`sfw/`和`nsfw/`，並選擇`Folder layer 1`
+- 可以用節點上的`Random_Prompt_rating`篩選候選。`All`不依rating篩選，`sfw`只把以`sfw`儲存的prompt作為候選，`nsfw`只把以`nsfw`儲存的prompt作為候選。已儲存prompt的rating，是儲存時`Content rating`的值
 - 選中的prompt只用於該次產生，`Prompt`的顯示不會改變。空的prompt，以及因寫法錯誤而無法執行的prompt不會成為候選。`Prompt`為空且沒有任何候選時，執行會停止
 
 ### 儲存和載入

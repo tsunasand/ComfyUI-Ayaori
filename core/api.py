@@ -85,6 +85,11 @@ API_ERROR_TEXT = {
     "preset_store_unavailable": "The preset folder could not be prepared.",
     # A malformed request to delete orphan profiles. English only.
     "invalid_request": "The request must list at least one profile to delete.",
+    # Copying another model's profile into the Selector.
+    "unsupported_model_family": "Choose a registered model family first.",
+    "profile_not_found": "That model has no saved profile.",
+    "profile_unreadable": "That model's profile could not be read.",
+    "model_family_mismatch": "That profile was saved for another model family.",
 }
 DEFAULT_API_ERROR_TEXT = "The request could not be completed."
 
@@ -308,6 +313,89 @@ async def delete_orphan_profiles(request):
     from . import orphan_profiles
     deleted, kept, failed = orphan_profiles.delete_orphans(items)
     return web.json_response({"status": "success", "deleted": deleted, "kept": kept, "failed": failed})
+
+# Copying another model's profile: the list of models with a profile of one family, and the
+# profile itself. Unlike /ayaori/load, neither falls back to a preset or the defaults, writes
+# anything or creates the family registry: a copy only reads what another model has saved.
+def _read_sidecar_document(sidecar):
+    """The sidecar's JSON object, or None when it cannot be read as one."""
+    try:
+        with open(sidecar, "r", encoding="utf-8") as f:
+            data = json.load(f)
+    except Exception:  # noqa: BLE001 - any unreadable profile is reported the same way
+        return None
+    return data if isinstance(data, dict) else None
+
+
+@PromptServer.instance.routes.get("/ayaori/list_profiles")
+async def list_profiles(request):
+    try:
+        require_single_user_mode()
+    except UserScopeError as exc:
+        return _scope_error_response(exc)
+    try:
+        entries = family_registry.load_families(_load_user_root(request), create=False)
+    except family_registry.FamilyRegistryError as exc:
+        return _family_error(exc)
+    wanted = family_registry.find_family(entries, request.rel_url.query.get("model_family", ""))
+    if wanted is None:
+        return _api_error("unsupported_model_family")
+    items, skipped = [], 0
+    for name in paths.selector_model_names():
+        sidecar = get_sidecar_json_path(name)
+        if not sidecar or not os.path.isfile(sidecar):
+            continue
+        try:
+            safe_paths.validate_sidecar_path(sidecar)
+        except safe_paths.PathContainmentError:
+            skipped += 1
+            continue
+        data = _read_sidecar_document(sidecar)
+        if data is None:
+            skipped += 1
+            continue
+        # Aliases count as the family, the same way the registry matches names.
+        if family_registry.find_family(entries, data.get("model_family")) is wanted:
+            items.append(name)
+    return web.json_response({"status": "success", "items": sorted(items, key=str.lower), "skipped": skipped})
+
+
+@PromptServer.instance.routes.get("/ayaori/read_profile")
+async def read_profile(request):
+    try:
+        require_single_user_mode()
+    except UserScopeError as exc:
+        return _scope_error_response(exc)
+    ckpt_name = request.rel_url.query.get("ckpt_name", "")
+    if not ckpt_name:
+        return _api_error("no_ckpt_name")
+    try:
+        entries = family_registry.load_families(_load_user_root(request), create=False)
+    except family_registry.FamilyRegistryError as exc:
+        return _family_error(exc)
+    # The window sends the family it listed for. A profile of another family is refused here
+    # as well, so a family changed while the list was open never copies across families.
+    wanted = family_registry.find_family(entries, request.rel_url.query.get("model_family", ""))
+    if wanted is None:
+        return _api_error("unsupported_model_family")
+    sidecar = get_sidecar_json_path(ckpt_name)
+    if not sidecar or not os.path.isfile(sidecar):
+        return _api_error("profile_not_found", status=404)
+    try:
+        safe_paths.validate_sidecar_path(sidecar)
+    except safe_paths.PathContainmentError as exc:
+        return _containment_response(exc)
+    data = _read_sidecar_document(sidecar)
+    if data is None:
+        return _api_error("profile_unreadable", status=500)
+    if family_registry.find_family(entries, data.get("model_family")) is not wanted:
+        return _api_error("model_family_mismatch")
+    # Every Selector field, like a reload: what the profile lacks is its default, so the
+    # previous model's value never lingers. Stored values, an empty one included, are kept.
+    complete = profile_config.complete_profile_data(data)
+    complete.update(data)
+    return web.json_response({"status": "success", "data": complete})
+
 
 @PromptServer.instance.routes.post("/ayaori/save")
 async def save_profile(request):
