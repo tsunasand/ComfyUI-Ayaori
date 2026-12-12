@@ -6,7 +6,7 @@
 //
 // ComfyUIのappをimportしない（Nodeのtestから偽のノードへ当てるため）。通信と確認は deps で受け取る。
 
-import { effectiveModelFamily } from "./model_family_source.js";
+import { configConnected } from "./model_family_source.js";
 import { nodeText } from "../shared/node_language.js";
 
 export const SAVED_STATE_ROUTE = "/ayaori/prompt_saved_state";
@@ -61,14 +61,14 @@ function nothingToLose(node, fieldNames) {
 }
 
 // 保存済みなら true。判定できない場合（応答の失敗、通信の例外）は未保存として false。
-// model_family は保存で書かれる値（実効のfamily）と比べる。Config接続中は widget を書き換えない
-// ため、widget の値と比べると編集していなくても未保存になる。読めない時は widget の値
+// Config接続中は model_family を比べない。接続中の Load は model_family を書き換えず、family は接続元が
+// 決めるので、失う欄でないため。実効のfamilyと比べると、接続元と違う family の prompt を読んだ直後や、
+// 読んだ後に接続元の family を変えた時に、編集していないのに未保存になる。接続元を読めない時も同じ
 async function isSaved(node, fieldNames, deps) {
     const fields = {};
-    for (const name of fieldNames) fields[name] = valueOf(node, name);
-    if ("model_family" in fields) {
-        const family = effectiveModelFamily(node);
-        if (family !== null && family !== undefined) fields.model_family = String(family);
+    for (const name of fieldNames) {
+        if (name === "model_family" && configConnected(node)) continue;
+        fields[name] = valueOf(node, name);
     }
     const loaded_path = (node.properties && node.properties.ayaori_loaded_prompt_path) || "";
     try {
