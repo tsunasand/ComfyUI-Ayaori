@@ -44,8 +44,9 @@ export const PROFILE_INFO_DEFAULT = "Run to load profile info...";
 // ノード上の欄の寸法（実機で決めた）
 const WORD_BUTTON_HEIGHT = 22;       // trigger wordのボタン1つの高さ（枠線を含む）
 const WORD_GAP = 4;
-const WORD_MIN_ROWS = 2;
-const WORD_MAX_ROWS = 6;
+// ボタンの欄は2行分で固定する。語の数や有無で欄の高さが変わると、ノードの大きさは変わらないので接続図の欄の
+// 高さがそのたびに動く。ここに出る語は profile の trigger word だけで、多くても2〜3個なので2行で足りる
+const WORD_ROWS = 2;
 const INFO_LINE_HEIGHT = 15;
 const INFO_MIN_LINES = 5;            // 実機で3行は読みにくかった
 const BOX_PADDING = 4;
@@ -131,7 +132,6 @@ function renderWordButtons(node) {
     if (!box) return;
     const doc = box.ownerDocument;
     const states = parseWordStates(findWidget(node, "display_lora_words")?.value ?? "");
-    node.ayaoriWordCount = states.length;
     box.replaceChildren();
     for (const state of states) {
         const button = doc.createElement("button");
@@ -169,29 +169,18 @@ function wordBoxHeight(rows) {
     return rows * WORD_BUTTON_HEIGHT + Math.max(0, rows - 1) * WORD_GAP + 2 * BOX_PADDING;
 }
 
-// 割り当てられた高さに入る整数の行数へ内側の高さをそろえる（Vue表示では computedHeight が無いので最小の行数）
+// ボタンの欄を2行分の高さにする。語が無くても同じ高さ（語が出たり消えたりしても接続図の欄が動かないように）
 function fitWordBox(node) {
     const box = node.ayaoriWordBox;
     const widget = node.ayaoriWordsWidget;
     if (!box || !widget) return;
-    // 箱は見出しと要約の1行があるので、語が無くても隠さない（ボタンの所だけ高さ0）
+    // 箱は見出しと要約の1行があるので、語が無くても隠さない
     if (widget.hidden) {
         widget.hidden = false;
         if (widget.options) widget.options.hidden = false;
         node.setDirtyCanvas?.(true, true);
     }
-    if (!node.ayaoriWordCount) {
-        box.style.height = "0px";
-        return;
-    }
-    const allotted = Number(widget.computedHeight);
-    let rows = WORD_MIN_ROWS;
-    if (Number.isFinite(allotted) && allotted > 0) {
-        const inner = allotted - 2 * (node.ayaoriWordOuter ?? 10) - SECTION_LABEL_HEIGHT - SUMMARY_HEIGHT
-            - 2 * BOX_PADDING + WORD_GAP;
-        rows = Math.min(WORD_MAX_ROWS, Math.max(WORD_MIN_ROWS, Math.floor(inner / (WORD_BUTTON_HEIGHT + WORD_GAP))));
-    }
-    const next = `${wordBoxHeight(rows)}px`;
+    const next = `${wordBoxHeight(WORD_ROWS)}px`;
     if (box.style.height !== next) box.style.height = next;
 }
 
@@ -409,9 +398,9 @@ export function installManagerNode(nodeType, deps) {
             };
         }
 
-        // LoRA Wordsの箱: 見出し、要約の1行、trigger wordのボタンの所（最小2行、最大6行、あふれた分はスクロール。
-        // 語が無ければボタンの所は0）。要約・ボタンは保存しない（frontendはwidgetのserializeを見る）。
-        // 外側はfrontendが大きさを決め、ボタンの所の高さはボタンの行の整数倍にそろえる（実機で2.5行に見えた）
+        // LoRA Wordsの箱: 見出し、要約の1行、trigger wordのボタンの所（2行分で固定、語が無くても同じ高さ、あふれた分は
+        // スクロール）。要約・ボタンは保存しない（frontendはwidgetのserializeを見る）。
+        // ボタンの所の高さはボタンの行の整数倍にする（半端な行で切れて見えないように。実機で2.5行に見えた）
         const loraBox = deps.document.createElement("div");
         Object.assign(loraBox.style, {
             boxSizing: "border-box", flex: "0 0 auto", overflow: "hidden", display: "flex", flexDirection: "column",
@@ -442,11 +431,11 @@ export function installManagerNode(nodeType, deps) {
             // DOM widget は上下に margin（frontend 1.57で10px）を取るので、その分も足す
             const margin = Number(wordsWidget.margin);
             const outer = Number.isFinite(margin) && margin >= 0 ? margin : 10;
-            node.ayaoriWordOuter = outer;
             node.ayaoriWordsWidget = wordsWidget;
-            const height = rows => SECTION_LABEL_HEIGHT + SUMMARY_HEIGHT + (rows ? wordBoxHeight(rows) : 0) + 2 * outer;
-            wordsWidget.options.getMinHeight = () => height(node.ayaoriWordCount ? WORD_MIN_ROWS : 0);
-            wordsWidget.options.getMaxHeight = () => height(node.ayaoriWordCount ? WORD_MAX_ROWS : 0);
+            // 下限と上限を同じにして、ノードの余りの高さを受け取らない（余りは接続図とprofile情報の欄へ回る）
+            const height = SECTION_LABEL_HEIGHT + SUMMARY_HEIGHT + wordBoxHeight(WORD_ROWS) + 2 * outer;
+            wordsWidget.options.getMinHeight = () => height;
+            wordsWidget.options.getMaxHeight = () => height;
         }
 
         // 接続図の欄（伸び縮みする欄。最小は箱5行分、最大は描いた図の高さ。あふれた分はスクロール）
@@ -555,7 +544,7 @@ export function installManagerNode(nodeType, deps) {
         return result;
     };
 
-    // 描画の時に、ボタンの欄の高さを割り当てに合わせて整数の行へそろえる
+    // 描画の時に、ボタンの欄を隠さず2行分の高さに保つ
     const originalDraw = proto.onDrawForeground;
     proto.onDrawForeground = function () {
         const result = originalDraw ? originalDraw.apply(this, arguments) : undefined;
