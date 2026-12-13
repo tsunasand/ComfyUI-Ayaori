@@ -28,7 +28,7 @@ const MULTILINE_LABELS = { prompt_text: "Positive Prompt", negative_prompt: "Neg
 // Vue表示: ノード上でも編集するため、複数行入力に最小の高さを持たせる。伸び縮みする欄にし、
 // ノードを伸ばした分が入力欄にも分かれるようにした（computeSize で固定すると伸びない）
 const MULTILINE_MIN_HEIGHT = { prompt_text: 100, negative_prompt: 100 };
-// canvas表示: 複数行入力はノードの余りを配る対象から外し、欄ごとの高さを持つ（2026-11-28、V-1 案D）。
+// canvas表示: 複数行入力はノードの余りを配る対象から外し、欄ごとの高さを持つ（2026-11-28）。
 // 余りを等分すると、ノードを伸ばしてもthumbnailには余りの一部しか入らず、縦長の画像がとても小さかった。
 // ノードを伸ばすとthumbnailとstatus欄だけが伸びる（Ayaori Profile Selectorと同じ）。入力欄の高さは入力欄の標準の伸縮
 // （CSS の resize: vertical。Ayaori Profile Selectorの窓の入力欄と同じ見た目と操作）で使う人が変え、ノードごとに
