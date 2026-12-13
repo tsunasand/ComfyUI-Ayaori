@@ -24,7 +24,7 @@ Except in the case of step 3, settings other than model_family work at their def
 | Loading | How the model is loaded, and loading of an external text encoder and VAE |
 | Classification | `model_family`, the prompt delimiter, variant (shown only, cannot be edited) |
 | sampling | The basic sampling settings (steps, cfg, denoise, sampler, scheduler) |
-| opt sampling | Optional sampling settings. Output by Ayaori Opt Sampling Receiver. Intended for hires fix, detailers and the like. |
+| opt sampling | Optional sampling settings. To get them, select the items starting with `opt_` (such as `opt_steps`) in Ayaori Settings Receiver. Intended for hires fix, detailers and the like. |
 | model sampling | The training/prediction method used when generating an image from noise |
 | Resolution | Image sizes recommended for the model, made selectable in Ayaori Size Selector. Enter one "width x height" per line. |
 | quality tag | Positive and negative quality tags added to the prompt. Whether they go before or after the prompt is chosen in Ayaori Control Center. |
@@ -94,7 +94,7 @@ modelをLoRA Manager等で削除すると、profileだけが残ることがあ�
 | 読込 | modelの読み込み、外付けのtext encoderとVAEの読み込み |
 | 分類 | `model_family`、promptの区切り、variant（表示のみで編集できません） |
 | sampling | 基本のsampling設定（steps、cfg、denoise、sampler、scheduler） |
-| opt sampling | オプションのsampling設定。Ayaori Opt Sampling Receiverが出力します。hires fixやdetailer等で使用することを想定しています |
+| opt sampling | オプションのsampling設定。Ayaori Settings Receiverで`opt_`の付いた項目（`opt_steps`等）を選ぶと、取り出すことが出来ます。hires fixやdetailer等で使用することを想定しています |
 | model sampling | ノイズから画像を生成する際に使用される、学習・予測の方式です |
 | 解像度 | モデルごとに推奨される画像サイズを、Ayaori Size Selectorで選択できるようになります。1行ごとに「幅x高さ」を1つずつ入力します |
 | quality tag | promptに追加するpositiveとnegativeのquality tag。promptの前に追加するか後ろに繋げるかはAyaori Control Centerで選択します |
@@ -163,7 +163,7 @@ profile汇总了每个model的设置（加载、分类、sampling、分辨率、
 | 加载 | model的加载、外置text encoder和VAE的加载 |
 | 分类 | `model_family`、prompt分隔符、variant（只显示，不能编辑） |
 | sampling | 基本的sampling设置（steps、cfg、denoise、sampler、scheduler） |
-| opt sampling | 可选的sampling设置。由Ayaori Opt Sampling Receiver输出。设想用于hires fix、detailer等 |
+| opt sampling | 可选的sampling设置。在Ayaori Settings Receiver中选择带`opt_`的项目（如`opt_steps`）即可取出。设想用于hires fix、detailer等 |
 | model sampling | 从噪声生成图像时使用的训练・预测方式 |
 | 分辨率 | 可在Ayaori Size Selector中选择该model推荐的图像尺寸。每行输入一个「宽x高」 |
 | quality tag | 添加到prompt的positive和negative的quality tag。添加在prompt前面还是后面，在Ayaori Control Center中选择 |
@@ -232,7 +232,7 @@ profile彙整了每個model的設定（載入、分類、sampling、解析度、
 | 載入 | model的載入、外接text encoder和VAE的載入 |
 | 分類 | `model_family`、prompt分隔符號、variant（只顯示，不能編輯） |
 | sampling | 基本的sampling設定（steps、cfg、denoise、sampler、scheduler） |
-| opt sampling | 選用的sampling設定。由Ayaori Opt Sampling Receiver輸出。設想用於hires fix、detailer等 |
+| opt sampling | 選用的sampling設定。在Ayaori Settings Receiver中選擇帶`opt_`的項目（如`opt_steps`）即可取出。設想用於hires fix、detailer等 |
 | model sampling | 從雜訊產生圖像時使用的訓練・預測方式 |
 | 解析度 | 可在Ayaori Size Selector中選擇該model建議的圖像尺寸。每行輸入一個「寬x高」 |
 | quality tag | 加到prompt的positive和negative的quality tag。加在prompt前面還是後面，在Ayaori Control Center中選擇 |
