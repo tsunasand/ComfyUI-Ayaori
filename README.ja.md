@@ -54,7 +54,9 @@ git clone https://github.com/tsunasand/ComfyUI-Ayaori.git
 
 ## 使い始め
 
-サンプルのワークフローが同梱されています。ComfyUI のテンプレートの一覧（Templates）から、ComfyUI-Ayaori の **Ayaori_workflow_example1** を開いてください。ワークフローの中のノート（Markdown Note）に、使う前に選び直すファイルと、必要な追加のカスタムノードを書いてあります。
+サンプルのワークフローが同梱されています。  
+ComfyUI のテンプレートの一覧（Templates）から、ComfyUI-Ayaori の **Ayaori_workflow_example1** を開いてください。  
+ワークフローの中のノート（Markdown Note）に、使う前に選び直すファイルと、必要な追加のカスタムノードを書いてあります。
 
 自分でプロファイルを作る時の最小の手順:
 
@@ -63,7 +65,8 @@ git clone https://github.com/tsunasand/ComfyUI-Ayaori.git
 3. ファイルに VAE や text encoder が入っていないモデル（diffusion model だけのファイルなど）は、読込の欄で text encoder、`text_encoder_type`、VAE を選んでください。
 4. **Save** を押してください。以後、このモデルを選ぶと、保存した設定が読み込まれます。
 
-詳しい説明は、Ayaori Profile Selector・Ayaori Prompt Server・Ayaori Image Saver の **Help** を確認してください。Ayaori Profile Selector のウインドウでは、項目名にマウスを載せると、簡単な説明が表示されます。
+詳しい説明は、Ayaori Profile Selector・Ayaori Prompt Server・Ayaori Image Saver の **Help** を確認してください。  
+Ayaori Profile Selector のウインドウでは、項目名にマウスを載せると、簡単な説明が表示されます。
 
 :beginner: canvas と Vue を切り替えた直後に表示が崩れた時は、F5 で再読み込みしてください。  
 :beginner: Ayaori はノードの大きさを自動で変えません。中身が収まらない時は、ご自身でノードの大きさを調整してください。
@@ -105,7 +108,8 @@ git clone https://github.com/tsunasand/ComfyUI-Ayaori.git
 
 ## バックアップ
 
-Ayaori は保存場所以外に設定ファイルを保存しません。モデルと同じフォルダのプロファイルと、`ComfyUI_Ayaori` のフォルダをフォルダごとバックアップしておくことで、環境を元通り復元出来ます。  
+Ayaori は保存場所以外に設定ファイルを保存しません。  
+モデルと同じフォルダのプロファイルと、`ComfyUI_Ayaori` のフォルダをフォルダごとバックアップしておくことで、環境を元通り復元出来ます。  
 ノードのサイズや配置はワークフローに保存されているため、設定ファイルには保存されません。  
 それぞれのノードで直接設定した値や、プロファイルやプリセット等に保存されていない設定は復元されません。
 
