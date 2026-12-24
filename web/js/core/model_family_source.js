@@ -5,7 +5,9 @@
 // 接続元は公開API node.getInputNode(slot) でたどる。接続元が Selector でなく値を読めない場合は
 // null（不明）を返し、呼び出し側が保存を止める・読込で確認する。
 //
-// ComfyUIのappをimportしない（Nodeのtestから偽のノードへ当てるため）。
+// ComfyUIのappをimportしない（Nodeのtestから偽のノードへ当てるため）。通信に使う api だけをimportする。
+
+import { api } from "../../../../scripts/api.js";
 
 export const CONFIG_INPUT = "ayaori_profile_config";
 
@@ -58,7 +60,7 @@ export async function loadFamilies(values = []) {
         if (value !== null && value !== undefined) params.append("value", String(value));
     }
     const query = params.toString();
-    const res = await fetch(`/ayaori/model_families${query ? `?${query}` : ""}`);
+    const res = await api.fetchApi(`/ayaori/model_families${query ? `?${query}` : ""}`);
     const data = await res.json();
     if (!data || data.status !== "success") {
         const error = new Error(data?.message || data?.error_kind || "model_families_unavailable");

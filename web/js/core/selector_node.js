@@ -10,7 +10,9 @@
 //
 // ComfyUIのappをimportしない。graphはノードの公開の参照（node.graph、graph.nodes、
 // graph.getNodeById）だけを使う。必要なものは installSelectorNode の deps で受け取る。
+// 通信と画像のURLは ComfyUI の api を通す（/api の付かない呼び出しは ComfyUI で廃止の予定のため）。
 
+import { api } from "../../../../scripts/api.js";
 import { findWidget } from "../ui/window/widget_bridge.js";
 import { apiErrorText } from "../shared/api_error.js";
 import { setupStatusWidget } from "../shared/node_status.js";
@@ -469,9 +471,9 @@ export async function loadSelectorProfile(node, deps = {}) {
     const loadType = String(findWidget(node, "load_type")?.value || "checkpoint");
     let resData;
     try {
-        const res = await fetch(`/ayaori/load?ckpt_name=${encodeURIComponent(ckptWidget.value)}`
-                                + `&preset_set=${encodeURIComponent(presetSet)}`
-                                + `&load_type=${encodeURIComponent(loadType)}`);
+        const res = await api.fetchApi(`/ayaori/load?ckpt_name=${encodeURIComponent(ckptWidget.value)}`
+                                       + `&preset_set=${encodeURIComponent(presetSet)}`
+                                       + `&load_type=${encodeURIComponent(loadType)}`);
         resData = await res.json();
     } catch (err) {
         console.error("AyaoriProfileSelector: Load profile error", err);
@@ -610,7 +612,7 @@ export async function saveSelectorProfile(node) {
     const savedCkpt = findWidget(node, "ckpt_name")?.value;
     const savedLoadNumber = node.ayaoriLoadNumber || 0;
     try {
-        const res = await fetch("/ayaori/save", {
+        const res = await api.fetchApi("/ayaori/save", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify(payload)
@@ -641,7 +643,7 @@ export async function loadSelectorThumbnail(node) {
     if (!ckptWidget || !ckptWidget.value || !imgEl || !vidEl) return;
     let resData;
     try {
-        const res = await fetch(`/ayaori/thumbnail?ckpt_name=${encodeURIComponent(ckptWidget.value)}`);
+        const res = await api.fetchApi(`/ayaori/thumbnail?ckpt_name=${encodeURIComponent(ckptWidget.value)}`);
         resData = await res.json();
     } catch (err) {
         console.error("AyaoriProfileSelector: Thumbnail error", err);
@@ -649,7 +651,8 @@ export async function loadSelectorThumbnail(node) {
     }
     if (resData.status === "success") {
         const t = new Date().getTime();
-        const url = `/ayaori/view_thumbnail?ckpt_name=${encodeURIComponent(ckptWidget.value)}&filename=${encodeURIComponent(resData.filename)}&t=${t}`;
+        const url = api.apiURL(`/ayaori/view_thumbnail?ckpt_name=${encodeURIComponent(ckptWidget.value)}`
+                               + `&filename=${encodeURIComponent(resData.filename)}&t=${t}`);
         if (resData.format === "video") {
             imgEl.style.display = "none";
             vidEl.style.display = "block";

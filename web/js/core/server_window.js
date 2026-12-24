@@ -378,7 +378,7 @@ async function thumbnailFor(name) {
 }
 
 function thumbUrl(filename) {
-    return `/ayaori/view_prompt_thumbnail?filename=${encodeURIComponent(filename)}`;
+    return api.apiURL(`/ayaori/view_prompt_thumbnail?filename=${encodeURIComponent(filename)}`);
 }
 
 // 一覧のタイルの URL には版を付ける。同じ file 名で置き換えると URL が変わらず、

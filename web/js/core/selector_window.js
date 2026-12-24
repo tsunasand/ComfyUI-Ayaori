@@ -9,9 +9,10 @@
 // 編集欄を持たず、プロファイルの欄で扱う。
 //
 // ComfyUIのappをimportしない。graph、canvas、言語、timerは createSelectorWindow の deps で受け取る。
-// 確認は confirm、名前の入力は prompt、通信は fetch（いずれも global）。検査用に、意味のある要素へ
+// 確認は confirm、名前の入力は prompt（いずれも global）、通信は ComfyUI の api.fetchApi。検査用に、意味のある要素へ
 // 属性 data-ayaori を付ける（階層やclassは約束に含めない）。
 
+import { api } from "../../../../scripts/api.js";
 import { createWindow } from "../ui/window/panel.js";
 import { el, option } from "../ui/window/dom.js";
 import { translate } from "../ui/window/i18n.js";
@@ -462,7 +463,7 @@ function adjustNumber(n, spec) {
 }
 
 async function requestJson(url, init) {
-    const res = await fetch(url, init);
+    const res = await api.fetchApi(url, init);
     return res.json();
 }
 

@@ -6,13 +6,14 @@
 // （server_window.js）で行う。
 //
 // ComfyUIのappをimportしない。必要なものは installServerNode の deps で受け取る
-// （Nodeのtestから偽のノードへ当てるため）。canvasの描画処理だけが扱う機能に頼らず、
-// canvas表示とVue表示のどちらでも動く。
+// （Nodeのtestから偽のノードへ当てるため）。画像のURLを作る api だけはimportする。
+// canvasの描画処理だけが扱う機能に頼らず、canvas表示とVue表示のどちらでも動く。
 //
 // 上書きの前の確認: Random_Prompt の切替で、未保存の positive 等を確認なしに失わない
 // （server_overwrite_guard.js）。
 // 確認を伴う操作の完了は node.ayaoriGuardPending（Promise）で待てる。
 
+import { api } from "../../../../scripts/api.js";
 import { FIELDS, beginOperation, checkBeforeOverwrite, randomQuestion } from "./server_overwrite_guard.js";
 import { applyModelFamilyLock, takeFirstFamilyOnCreate } from "./model_family_source.js";
 import { bindStatusWidget, showExecutionErrors } from "../shared/node_status.js";
@@ -158,7 +159,7 @@ function buildThumbnail(node, doc) {
         if (name === shown) return;
         shown = name;
         if (name) {
-            image.src = `/ayaori/view_prompt_thumbnail?filename=${encodeURIComponent(name)}&t=${Date.now()}`;
+            image.src = api.apiURL(`/ayaori/view_prompt_thumbnail?filename=${encodeURIComponent(name)}&t=${Date.now()}`);
             image.style.display = "block";
             empty.style.display = "none";
         } else {
