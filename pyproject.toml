@@ -1,7 +1,7 @@
 [project]
 name = "ayaori"
 description = "ComfyUI custom nodes for per-model profiles and prompt management"
-version = "1.0.1"
+version = "1.0.2"
 license = { file = "LICENSE" }
 requires-python = ">=3.10"
 dependencies = []
