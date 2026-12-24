@@ -460,9 +460,11 @@ const BRANCH_LEFT = 2;                      // 一番左の通り道と出元の
 const BOX_LEFT = 20;                        // 1列目の箱の左端
 const CONFIG_LANE = 12;                     // config の線の通り道（上流の箱の右端からの距離）
 const TITLE_CHARS = 28;                     // 箱に収まる文字数の目安（11px）
+// 普通の箱は box〜 の色、Ayaori以外の箱と枠だけの箱は other〜 の色（つながりの本筋と見分けるため）
 const COLORS = {
     pipe: "#d6d6d6", config: "#7FA3C0", prompt: "#8a8a8a", warning: "#FFC107",
-    boxFill: "#3a3a3a", boxStroke: "#5a5a5a", otherFill: "#4a4a4a", text: "#dddddd",
+    boxFill: "#4B89DC", boxStroke: "#4B89DC", boxText: "#ffffff",
+    otherFill: "#4a4a4a", otherStroke: "#5a5a5a", otherText: "#dddddd",
 };
 
 export const mapHeight = rows => rows * MAP_ROW + MAP_PAD;
@@ -597,9 +599,10 @@ export function renderPipeMap(svg, map, doc) {
         rect.setAttribute("width", String(BOX_WIDTH));
         rect.setAttribute("height", String(BOX_HEIGHT));
         rect.setAttribute("rx", "4");
+        const normal = box.state === "normal";
         const hollow = box.state === "off" || box.state === "ref";
-        rect.setAttribute("fill", hollow ? "none" : (box.state === "other" ? COLORS.otherFill : COLORS.boxFill));
-        rect.setAttribute("stroke", box.guide ? COLORS.warning : COLORS.boxStroke);
+        rect.setAttribute("fill", hollow ? "none" : (normal ? COLORS.boxFill : COLORS.otherFill));
+        rect.setAttribute("stroke", box.guide ? COLORS.warning : (normal ? COLORS.boxStroke : COLORS.otherStroke));
         rect.setAttribute("stroke-width", box.guide ? "1.5" : "1");
         if (box.state === "ref") rect.setAttribute("stroke-dasharray", "3 2");
         group.appendChild(rect);
@@ -610,7 +613,7 @@ export function renderPipeMap(svg, map, doc) {
         text.setAttribute("y", String(y + 16));
         text.setAttribute("font-size", "11");
         text.setAttribute("font-family", "sans-serif");
-        text.setAttribute("fill", COLORS.text);
+        text.setAttribute("fill", normal ? COLORS.boxText : COLORS.otherText);
         text.textContent = shorten(box.state === "ref" ? `↪ ${box.title}` : box.title);
         group.appendChild(text);
         // config の通り道の分も幅に入れる
